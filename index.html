@@ -1,0 +1,4348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>信贷助手</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+/* ============ CSS Variables ============ */
+:root {
+  --primary: #2563EB;
+  --primary-light: #3B82F6;
+  --primary-dark: #1D4ED8;
+  --accent-orange: #F59E0B;
+  --accent-orange-light: #FBBF24;
+  --success: #10B981;
+  --warning: #F59E0B;
+  --danger: #EF4444;
+  --bg-gray: #F3F4F6;
+  --bg-light: #F9FAFB;
+  --text-primary: #111827;
+  --text-secondary: #6B7280;
+  --text-tertiary: #9CA3AF;
+  --border: #E5E7EB;
+  --white: #FFFFFF;
+  --phone-width: 375px;
+  --phone-height: 812px;
+  --nav-height: 48px;
+  --bottom-nav-height: 60px;
+  --status-height: 44px;
+}
+
+/* ============ Global Reset ============ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background: #f0f0f0; overflow: hidden; }
+
+/* ============ Phone Container ============ */
+.phone-container {
+  width: var(--phone-width);
+  height: var(--phone-height);
+  margin: 20px auto;
+  background: var(--white);
+  border-radius: 40px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.15), 0 0 0 8px #e8e8e8;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.phone-screen {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-light);
+  position: relative;
+}
+
+/* ============ Status Bar ============ */
+.status-bar {
+  height: var(--status-height);
+  background: var(--white);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  padding-top: 12px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 100;
+}
+.status-time { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.status-icons { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+.status-icons span { margin-left: 2px; }
+
+/* ============ Navigation Bar ============ */
+.nav-bar {
+  height: var(--nav-height);
+  background: var(--white);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 100;
+}
+.nav-left, .nav-right { width: 60px; display: flex; align-items: center; }
+.nav-right { justify-content: flex-end; }
+.nav-center { flex: 1; text-align: center; }
+.nav-title { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+.nav-title-with-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.nav-title-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid var(--primary-light);
+}
+.nav-btn {
+  background: none; border: none; font-size: 20px; cursor: pointer;
+  color: var(--text-primary); padding: 4px 8px; display: flex; align-items: center; justify-content: center;
+}
+.nav-btn:active { opacity: 0.6; }
+
+/* ============ Content Area ============ */
+.content-area {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+  -webkit-overflow-scrolling: touch;
+  background: var(--bg-light);
+}
+.content-area::-webkit-scrollbar { display: none; }
+
+/* ============ Bottom Nav ============ */
+.bottom-nav {
+  height: var(--bottom-nav-height);
+  background: var(--white);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  z-index: 100;
+}
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  padding: 6px 0;
+  transition: color 0.2s;
+  color: var(--text-tertiary);
+}
+.nav-item .nav-icon { font-size: 20px; line-height: 1; }
+.nav-item .nav-icon-svg {
+  width: 22px;
+  height: 22px;
+  transition: all 0.2s ease;
+}
+.nav-item.active .nav-icon-svg {
+  stroke-width: 2.2;
+  filter: drop-shadow(0 2px 4px rgba(37,99,235,0.2));
+}
+.nav-item .nav-label { font-size: 10px; }
+.nav-item.active { color: var(--primary); font-weight: 600; }
+.nav-item.active .nav-icon {
+  filter: drop-shadow(0 2px 4px rgba(37,99,235,0.2));
+}
+.nav-item:active { opacity: 0.7; }
+
+/* ============ Pages ============ */
+.page {
+  display: none;
+  width: 100%;
+  min-height: 100%;
+}
+.page.active { display: block; }
+
+/* ============ Home Page ============ */
+.home-content { padding: 20px 20px 24px; display: flex; flex-direction: column; align-items: center; }
+.ai-avatar-wrap { text-align: center; margin-bottom: 14px; position: relative; }
+.ai-avatar-wrap::before {
+  content: '';
+  position: absolute;
+  width: 110px; height: 110px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent, var(--primary-light), transparent);
+  top: -5px; left: 50%; transform: translateX(-50%);
+  animation: spin 6s linear infinite;
+  opacity: 0.15;
+  z-index: 0;
+}
+.ai-avatar-wrap img {
+  width: 100px; height: 100px; border-radius: 50%;
+  object-fit: cover; border: 3px solid var(--primary-light);
+  margin-bottom: 10px;
+  position: relative; z-index: 1;
+  box-shadow: 0 4px 16px rgba(37,99,235,0.15);
+}
+.ai-avatar-wrap h2 { font-size: 18px; font-weight: 700; color: var(--text-primary); letter-spacing: 0.5px; }
+.home-desc {
+  font-size: 13px; color: var(--text-secondary); text-align: center;
+  line-height: 1.7; margin-bottom: 6px; max-width: 310px;
+}
+.home-tips {
+  font-size: 11px; color: var(--text-tertiary); margin-bottom: 18px;
+  display: flex; align-items: center; gap: 4px;
+}
+.suggest-cards { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-bottom: 6px; }
+.suggest-card {
+  background: var(--bg-gray); border-radius: 12px; padding: 14px 16px;
+  font-size: 14px; color: var(--text-primary); cursor: pointer;
+  border: 1px solid var(--border); transition: all 0.2s;
+  display: flex; align-items: center; gap: 10px;
+}
+.suggest-card:hover { border-color: var(--primary-light); }
+.suggest-card:active { background: #e5e7eb; }
+.suggest-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #FBBF24, #F59E0B);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 12px;
+  color: white;
+  font-weight: 600;
+}
+
+.chat-area {
+  width: 100%; flex: 1; overflow-y: auto; margin-bottom: 12px;
+  display: none; flex-direction: column; gap: 12px;
+}
+.chat-area.active { display: flex; }
+.chat-msg { max-width: 85%; padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.6; word-break: break-word; }
+.chat-msg.user { align-self: flex-end; background: var(--primary); color: white; border-bottom-right-radius: 4px; }
+.chat-msg.ai { align-self: flex-start; background: var(--bg-gray); color: var(--text-primary); border-bottom-left-radius: 4px; }
+.chat-msg.thinking { color: var(--text-tertiary); font-style: italic; }
+
+.search-wrap {
+  width: 100%;
+  background: #F3F4F6; border-radius: 20px;
+  padding: 10px 14px 14px;
+}
+.search-tags {
+  display: flex; align-items: center; gap: 2px; margin-bottom: 8px;
+  font-size: 12px; color: #6B7280; flex-wrap: wrap;
+}
+.tag-item {
+  display: flex; align-items: center; gap: 4px; cursor: pointer;
+  padding: 4px 10px; border-radius: 12px; white-space: nowrap;
+  transition: all 0.2s ease;
+  background: white;
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.tag-item:hover {
+  background: var(--bg-light);
+  border-color: var(--primary-light);
+  color: var(--primary);
+}
+.tag-item:active {
+  background: #E5E7EB;
+  transform: scale(0.96);
+}
+.tag-item:first-child {
+  font-weight: 500;
+  color: var(--primary);
+  border-color: var(--primary);
+  background: #EFF6FF;
+}
+
+.search-box {
+  width: 100%; display: flex; align-items: center;
+  background: white; border-radius: 32px; padding: 10px 16px;
+  border: 1px solid #E5E7EB; gap: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+}
+.search-box input {
+  flex: 1; border: none; background: transparent; outline: none;
+  font-size: 15px; color: var(--text-primary);
+}
+.search-box input::placeholder { color: #9CA3AF; }
+.search-box .mic-btn { font-size: 20px; cursor: pointer; background: none; border: none; padding: 0; color: #6B7280; }
+.search-box .send-btn { font-size: 16px; cursor: pointer; background: linear-gradient(135deg, var(--primary-light), var(--primary)); border: none; color: white; font-weight: 600; padding: 0; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; transition: all 0.25s ease; box-shadow: 0 2px 8px rgba(37,99,235,0.25); }
+.search-box .send-btn:hover { box-shadow: 0 4px 12px rgba(37,99,235,0.35); transform: scale(1.05); }
+.search-box .send-btn:active { transform: scale(0.95); }
+
+.btn-loading {
+  position: relative;
+  color: transparent !important;
+  pointer-events: none;
+}
+.btn-loading::after {
+  content: '';
+  position: absolute;
+  width: 18px; height: 18px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  left: 50%; top: 50%;
+  margin-left: -9px; margin-top: -9px;
+}
+
+/* ============ Credit Page ============ */
+.credit-content { padding: 16px; }
+.entry-cards { display: flex; gap: 10px; margin-bottom: 16px; }
+.entry-card {
+  flex: 1; border-radius: 14px; padding: 16px 10px;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 8px; cursor: pointer; transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  position: relative; overflow: hidden;
+}
+.entry-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.25) 0%, transparent 50%);
+  pointer-events: none;
+}
+.entry-card:active { transform: scale(0.97); }
+.entry-card.orange {
+  background: linear-gradient(135deg, #FCD34D 0%, #FBBF24 50%, #F59E0B 100%);
+}
+.entry-card.blue {
+  background: linear-gradient(135deg, #93C5FD 0%, #60A5FA 50%, #3B82F6 100%);
+}
+.entry-card.green {
+  background: linear-gradient(135deg, #6EE7B7 0%, #34D399 50%, #10B981 100%);
+}
+.entry-card .entry-img {
+  width: 48px; height: 48px; object-fit: contain; position: relative; z-index: 1;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.15));
+}
+.entry-card span { font-size: 13px; font-weight: 600; color: white; position: relative; z-index: 1; }
+
+.bubble-tag {
+  display: inline-flex; align-items: center; background: var(--primary);
+  color: white; font-size: 13px; padding: 6px 16px; border-radius: 20px;
+  position: relative;
+}
+.bubble-tag::after {
+  content: ""; width: 10px; height: 10px; background: var(--primary);
+  position: absolute; bottom: -4px; left: 24px;
+  border-radius: 0 0 2px 0; transform: rotate(45deg);
+}
+
+.credit-welcome { text-align: center; padding: 20px 0; }
+.credit-welcome h3 { font-size: 20px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+.credit-welcome p { font-size: 13px; color: var(--text-secondary); margin-bottom: 16px; }
+.credit-welcome img { width: 180px; height: auto; margin: 16px 0; }
+
+.credit-list { display: flex; flex-direction: column; gap: 12px; }
+.credit-list-item {
+  background: white; border-radius: 12px; padding: 14px 16px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06); display: flex;
+  justify-content: space-between; align-items: center;
+  cursor: pointer; border: 1px solid var(--border);
+  position: relative;
+}
+.credit-list-item:active { background: var(--bg-light); }
+.cli-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.cli-doc-icon {
+  width: 36px; height: 36px; border-radius: 8px;
+  background: linear-gradient(135deg, #EFF6FF, #DBEAFE);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; color: var(--primary); font-size: 16px;
+}
+.cli-info { flex: 1; min-width: 0; }
+.cli-info h4 { font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cli-meta { font-size: 12px; color: var(--text-secondary); }
+.cli-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.cli-more-btn {
+  background: none; border: none; font-size: 16px; color: var(--text-tertiary);
+  cursor: pointer; padding: 4px; line-height: 1;
+}
+.cli-more-btn:active { color: var(--text-primary); }
+.cli-send-email {
+  font-size: 12px; color: var(--primary); cursor: pointer; font-weight: 500;
+  white-space: nowrap;
+}
+.cli-send-email:active { opacity: 0.7; }
+.cli-status {
+  font-size: 11px; padding: 3px 10px; border-radius: 10px; font-weight: 500;
+}
+.cli-status.completed { background: #D1FAE5; color: #059669; }
+.cli-status.generating { background: #FEF3C7; color: #D97706; }
+.cli-status.failed { background: #FEE2E2; color: #DC2626; }
+
+.btn-primary {
+  display: block; width: 100%; padding: 14px; background: linear-gradient(135deg, var(--primary-light), var(--primary));
+  color: white; border: none; border-radius: 10px; font-size: 15px; font-weight: 600;
+  cursor: pointer; text-align: center; margin-top: 12px; transition: opacity 0.2s;
+}
+.btn-primary:active { opacity: 0.85; }
+
+/* ============ Visit Welcome Page ============ */
+.visit-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--white);
+}
+.visit-scroll-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 20px;
+  text-align: center;
+  -webkit-overflow-scrolling: touch;
+}
+.visit-scroll-area::-webkit-scrollbar { width: 3px; }
+.visit-scroll-area::-webkit-scrollbar-track { background: transparent; }
+.visit-scroll-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+.visit-scroll-area h2 { font-size: 22px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
+.visit-scroll-area h2 .highlight { color: var(--primary); }
+.visit-scroll-area .subtitle {
+  font-size: 13px; color: var(--text-secondary); line-height: 1.7;
+  margin-bottom: 20px; max-width: 300px; margin-left: auto; margin-right: auto;
+}
+.visit-scroll-area .hero-img { width: 200px; height: auto; margin: 16px auto; display: block; border-radius: 12px; }
+.visit-fixed-bottom {
+  padding: 16px 20px 24px;
+  text-align: center;
+  background: var(--white);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.visit-fixed-bottom .btn-primary {
+  width: 100%;
+  margin: 0 0 12px 0;
+}
+.info-card {
+  background: var(--white); border-radius: 12px; padding: 16px;
+  text-align: left; font-size: 13px; color: var(--text-secondary);
+  line-height: 1.7; margin-bottom: 16px;
+  border: 1px solid #E8E8EA;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+.link-blue { color: var(--primary); font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font-weight: 500; }
+.link-blue:active { opacity: 0.7; }
+.link-gray { color: var(--text-secondary); font-size: 14px; cursor: pointer; margin-top: 16px; display: inline-block; }
+.link-gray:active { opacity: 0.7; }
+
+/* Tooltip */
+.tooltip-wrap { position: relative; display: inline-block; }
+.tooltip-box {
+  display: none; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+  background: var(--text-primary); color: white; padding: 12px 16px;
+  border-radius: 10px; font-size: 12px; line-height: 1.6; width: 280px;
+  margin-bottom: 10px; z-index: 200; text-align: left;
+}
+.tooltip-box::after {
+  content: ""; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+  border: 6px solid transparent; border-top-color: var(--text-primary);
+}
+.tooltip-wrap.show .tooltip-box { display: block; }
+
+/* ============ Visit List Page ============ */
+.visit-list-content {
+  padding: 0 16px 16px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+.visit-list-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 4px;
+}
+.visit-list-scroll::-webkit-scrollbar { display: none; }
+.visit-card {
+  background: white; border-radius: 12px; padding: 14px 16px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06); border: 1px solid var(--border);
+  margin-bottom: 12px; position: relative;
+}
+.visit-card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+}
+.vc-company { display: flex; align-items: center; gap: 8px; }
+.vc-company img { width: 32px; height: 32px; object-fit: contain; }
+.vc-company span { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.vc-more { font-size: 16px; cursor: pointer; padding: 4px 8px; color: var(--text-secondary); background: none; border: none; }
+.vc-info { font-size: 12px; color: var(--text-secondary); margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+.vc-bottom { display: flex; align-items: center; justify-content: space-between; }
+.vc-time { font-size: 11px; color: var(--text-tertiary); }
+.vc-actions { display: flex; gap: 8px; align-items: center; }
+
+.status-tag {
+  font-size: 11px; padding: 3px 10px; border-radius: 10px; font-weight: 500;
+}
+.status-tag.completed { background: #D1FAE5; color: #059669; }
+.status-tag.generating { background: #FEF3C7; color: #D97706; }
+.status-tag.failed { background: #FEE2E2; color: #DC2626; }
+
+.btn-sm {
+  font-size: 12px; padding: 5px 12px; border-radius: 6px; border: 1px solid var(--primary);
+  color: var(--primary); background: white; cursor: pointer;
+}
+.btn-sm:active { background: #EFF6FF; }
+
+/* ============ Side Drawer ============ */
+.drawer-overlay {
+  display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.4); z-index: 250; backdrop-filter: blur(3px);
+}
+.drawer-overlay.show { display: block; }
+.drawer {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 260px; background: white;
+  transform: translateX(-100%);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  display: flex; flex-direction: column;
+  box-shadow: 4px 0 20px rgba(0,0,0,0.1);
+}
+.drawer-overlay.show .drawer { transform: translateX(0); }
+.drawer-header {
+  padding: 50px 16px 16px;
+  background: linear-gradient(135deg, var(--primary-light), var(--primary));
+  color: white;
+}
+.drawer-header h3 { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+.drawer-header p { font-size: 12px; opacity: 0.85; }
+.drawer-body { flex: 1; overflow-y: auto; padding: 12px; }
+.drawer-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px; border-radius: 10px; cursor: pointer;
+  transition: all 0.2s; margin-bottom: 4px;
+}
+.drawer-item:hover { background: var(--bg-light); }
+.drawer-item:active { background: var(--bg-gray); }
+.drawer-item .d-icon { font-size: 18px; flex-shrink: 0; }
+.drawer-item .d-text { flex: 1; }
+.drawer-item .d-title { font-size: 14px; color: var(--text-primary); font-weight: 500; }
+.drawer-item .d-sub { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; }
+.drawer-footer {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text-tertiary);
+  text-align: center;
+}
+
+/* Dropdown Menu */
+.dropdown-menu {
+  display: none; position: absolute; right: 12px; top: 40px;
+  background: white; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  z-index: 150; min-width: 140px; overflow: hidden;
+}
+.dropdown-menu.show { display: block; }
+.dropdown-menu button {
+  display: block; width: 100%; padding: 10px 16px; border: none;
+  background: white; font-size: 13px; color: var(--text-primary);
+  cursor: pointer; text-align: left;
+}
+.dropdown-menu button:hover { background: var(--bg-light); }
+.dropdown-menu button.delete { color: var(--danger); }
+
+/* Credit Dropdown Menu */
+.credit-dropdown-menu {
+  background: white; border-radius: 10px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  min-width: 150px; overflow: hidden;
+  animation: scaleIn 0.2s ease;
+}
+.credit-dropdown-menu button {
+  display: block; width: 100%; padding: 10px 16px; border: none;
+  background: white; font-size: 13px; color: var(--text-primary);
+  cursor: pointer; text-align: left;
+}
+.credit-dropdown-menu button:hover { background: var(--bg-light); }
+.credit-dropdown-menu button.delete { color: var(--danger); }
+
+/* ============ Create Visit Form Page ============ */
+.form-content { padding: 20px 16px; }
+.form-group { margin-bottom: 18px; }
+.form-group label {
+  display: block; font-size: 14px; font-weight: 500;
+  color: var(--text-primary); margin-bottom: 6px;
+}
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%; padding: 12px 14px; border: 1px solid var(--border);
+  border-radius: 10px; font-size: 14px; outline: none;
+  background: white; color: var(--text-primary);
+  transition: border-color 0.2s;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+  border-color: var(--primary-light);
+}
+.form-row { display: flex; gap: 12px; }
+.form-row .form-group { flex: 1; }
+
+.upload-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px;
+  border: 1px dashed var(--primary); border-radius: 10px;
+  color: var(--primary); font-size: 14px; cursor: pointer;
+  background: #EFF6FF; margin-bottom: 6px;
+}
+.upload-btn:active { background: #DBEAFE; }
+.upload-note { font-size: 12px; color: var(--text-tertiary); line-height: 1.5; }
+.file-name { font-size: 12px; color: var(--success); margin-top: 4px; }
+
+.config-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px;
+  border: 1px solid var(--border); border-radius: 10px;
+  color: var(--text-secondary); font-size: 14px; cursor: pointer;
+  background: white; margin-bottom: 12px;
+}
+.config-btn:active { background: var(--bg-light); }
+
+/* Modal */
+.modal-overlay {
+  display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5); z-index: 300; align-items: center; justify-content: center;
+  padding: 20px;
+}
+.modal-overlay.show { display: flex; }
+.modal-box {
+  background: white; border-radius: 16px; padding: 24px;
+  width: 100%; max-width: 320px; max-height: 80vh; overflow-y: auto;
+}
+.modal-box h3 { font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+.modal-box .form-group textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; outline: none; background: white; color: var(--text-primary); resize: vertical; font-family: inherit; transition: border-color 0.2s; }
+.modal-box .form-group textarea:focus { border-color: var(--primary-light); }
+.toggle-row { display: flex; gap: 12px; }
+.toggle-row .toggle-group { flex: 1; }
+.toggle-label { display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-size: 14px; color: var(--text-primary); font-weight: 500; }
+.toggle-switch { display: none; }
+.toggle-slider { position: relative; width: 44px; height: 24px; background: #D1D5DB; border-radius: 12px; transition: background 0.2s; flex-shrink: 0; }
+.toggle-slider::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; background: white; border-radius: 50%; transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
+.toggle-switch:checked + .toggle-slider { background: var(--primary); }
+.toggle-switch:checked + .toggle-slider::after { transform: translateX(20px); }
+.modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+.modal-actions button { flex: 1; padding: 10px; border-radius: 8px; font-size: 14px; cursor: pointer; border: none; }
+.btn-cancel { background: var(--bg-gray); color: var(--text-primary); }
+.btn-save { background: var(--primary); color: white; }
+
+/* ============ Report View Page ============ */
+.report-content { padding: 16px; }
+.report-notice {
+  background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 8px;
+  padding: 8px 12px; font-size: 13px; color: var(--primary);
+  margin-bottom: 12px; display: flex; align-items: center; gap: 6px;
+}
+.report-body {
+  background: white; border-radius: 12px; padding: 16px;
+  border: 1px solid var(--border); min-height: 300px;
+  font-size: 14px; line-height: 1.8; color: var(--text-primary);
+  overflow-wrap: break-word;
+}
+.report-body h1, .report-body h2, .report-body h3 { margin: 12px 0 8px; color: var(--text-primary); }
+.report-body p { margin-bottom: 8px; }
+.report-body ul, .report-body ol { margin: 8px 0; padding-left: 20px; }
+.report-body li { margin-bottom: 4px; }
+.report-body table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 13px; }
+.report-body th, .report-body td { border: 1px solid var(--border); padding: 8px; text-align: left; }
+.report-body th { background: var(--bg-gray); font-weight: 600; }
+.report-body blockquote { border-left: 3px solid var(--primary); padding-left: 12px; margin: 10px 0; color: var(--text-secondary); }
+.report-body code { background: var(--bg-gray); padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+.report-body pre { background: var(--bg-gray); padding: 12px; border-radius: 8px; overflow-x: auto; }
+.report-body pre code { background: none; padding: 0; }
+
+.edit-textarea {
+  width: 100%; min-height: 400px; padding: 12px; border: 1px solid var(--border);
+  border-radius: 10px; font-size: 14px; line-height: 1.8; outline: none;
+  resize: vertical; font-family: inherit;
+}
+.edit-textarea:focus { border-color: var(--primary-light); }
+
+.bottom-actions {
+  display: flex; gap: 10px; margin-top: 12px;
+}
+.bottom-actions button { flex: 1; }
+
+/* ============ Placeholder Page ============ */
+.placeholder-content {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 100%; min-height: 500px; color: var(--text-tertiary);
+  animation: fadeInUp 0.5s ease;
+}
+.placeholder-content .icon {
+  font-size: 56px;
+  margin-bottom: 16px;
+  animation: floatY 3s ease-in-out infinite;
+  filter: grayscale(0.3);
+}
+.placeholder-content p {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 1px;
+}
+.placeholder-content .sub-text {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  margin-top: 8px;
+}
+
+/* ============ Page Transition Animations ============ */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(30px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-30px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(37,99,235,0.2); }
+  50% { box-shadow: 0 0 0 8px rgba(37,99,235,0); }
+}
+@keyframes floatY {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes typingBounce {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-4px); }
+}
+@keyframes ripple {
+  to { transform: scale(4); opacity: 0; }
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+@keyframes toastOut {
+  from { opacity: 1; transform: translateX(-50%) translateY(0); }
+  to { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.page {
+  animation: fadeInUp 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.page.active {
+  display: block;
+}
+#page-visit.page.active,
+#page-visit {
+  background: var(--white) !important;
+}
+
+/* ============ Enhanced Card Effects ============ */
+.suggest-card {
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.suggest-card:hover {
+  border-color: var(--primary-light);
+  box-shadow: 0 4px 12px rgba(37,99,235,0.08);
+  transform: translateY(-1px);
+}
+.suggest-card:active {
+  transform: scale(0.98);
+  background: #e5e7eb;
+}
+
+.entry-card {
+  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  overflow: hidden;
+}
+.entry-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 60%);
+  pointer-events: none;
+}
+.entry-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+}
+.entry-card:active {
+  transform: scale(0.97);
+}
+
+.credit-list-item {
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.credit-list-item:hover {
+  border-color: var(--primary-light);
+  box-shadow: 0 4px 12px rgba(37,99,235,0.06);
+  transform: translateY(-1px);
+}
+
+.visit-card {
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.visit-card:hover {
+  border-color: var(--primary-light);
+  box-shadow: 0 4px 16px rgba(37,99,235,0.08);
+  transform: translateY(-1px);
+}
+
+/* ============ Enhanced Button Effects ============ */
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+  transition: all 0.25s ease;
+}
+.btn-primary:hover {
+  opacity: 0.95;
+  box-shadow: 0 6px 20px rgba(37,99,235,0.25);
+  transform: translateY(-1px);
+}
+.btn-primary:active {
+  transform: scale(0.98);
+  opacity: 0.85;
+}
+.btn-primary .ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.4);
+  width: 20px; height: 20px;
+  margin-top: -10px; margin-left: -10px;
+  animation: ripple 0.6s ease-out;
+  pointer-events: none;
+}
+
+.btn-sm {
+  transition: all 0.2s ease;
+}
+.btn-sm:hover {
+  background: var(--primary);
+  color: white;
+}
+.btn-sm:active {
+  transform: scale(0.96);
+}
+
+/* ============ Toast Notification System ============ */
+.toast-container {
+  position: fixed;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  background: var(--text-primary);
+  color: white;
+  padding: 10px 20px;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+  animation: toastIn 0.3s ease;
+  max-width: 300px;
+  word-break: break-word;
+}
+.toast.toast-out {
+  animation: toastOut 0.25s ease forwards;
+}
+.toast.toast-success { background: #059669; }
+.toast.toast-error { background: #DC2626; }
+.toast.toast-info { background: var(--primary); }
+
+/* ============ Chat Message Animations ============ */
+.chat-msg.user {
+  animation: slideInRight 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.chat-msg.ai {
+  animation: slideInLeft 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Typing indicator */
+.typing-indicator {
+  display: flex;
+  gap: 4px;
+  padding: 12px 14px;
+}
+.typing-indicator span {
+  width: 8px; height: 8px;
+  background: var(--text-tertiary);
+  border-radius: 50%;
+  animation: typingBounce 1.4s ease infinite;
+}
+.typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+.typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+/* ============ Skeleton Loading ============ */
+.skeleton {
+  background: linear-gradient(90deg, var(--bg-gray) 25%, #E8E9EB 50%, var(--bg-gray) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 8px;
+}
+.skeleton-text {
+  height: 14px;
+  margin-bottom: 8px;
+}
+.skeleton-title {
+  height: 18px;
+  width: 60%;
+  margin-bottom: 12px;
+}
+
+/* ============ Floating Animation for Hero Images ============ */
+.hero-img {
+  animation: floatY 4s ease-in-out infinite;
+}
+
+/* ============ Enhanced Form Inputs ============ */
+.form-group input, .form-group select, .form-group textarea {
+  transition: all 0.2s ease;
+}
+.form-group input:hover, .form-group select:hover, .form-group textarea:hover {
+  border-color: #D1D5DB;
+}
+
+/* ============ Upload Button Enhancement ============ */
+.upload-btn {
+  transition: all 0.25s ease;
+}
+.upload-btn:hover {
+  background: #DBEAFE;
+  border-color: var(--primary-dark);
+}
+
+/* ============ Config Button Enhancement ============ */
+.config-btn {
+  transition: all 0.2s ease;
+}
+.config-btn:hover {
+  background: var(--bg-light);
+  border-color: var(--primary-light);
+  color: var(--primary);
+}
+
+/* ============ Nav Item Enhancement ============ */
+.nav-item {
+  transition: all 0.2s ease;
+  position: relative;
+}
+.nav-item.active::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  width: 20px;
+  height: 3px;
+  background: var(--primary);
+  border-radius: 2px;
+}
+
+/* ============ Search Box Enhancement ============ */
+.search-box {
+  transition: all 0.25s ease;
+}
+.search-box:focus-within {
+  border-color: var(--primary-light);
+  box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+}
+
+/* ============ Modal Enhancements ============ */
+.modal-overlay {
+  backdrop-filter: blur(4px);
+}
+.modal-box {
+  animation: scaleIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ============ Dropdown Enhancement ============ */
+.dropdown-menu {
+  transform-origin: top right;
+  animation: scaleIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ============ Status Tag Pulse for Generating ============ */
+.status-tag.generating {
+  animation: pulseGlow 2s infinite;
+}
+
+/* ============ Enhanced Tooltip ============ */
+.tooltip-box {
+  backdrop-filter: blur(8px);
+  background: rgba(17,24,39,0.92);
+}
+.tooltip-box::after {
+  border-top-color: rgba(17,24,39,0.92);
+}
+
+/* ============ AI Avatar Enhancement ============ */
+.ai-avatar-wrap img {
+  transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ai-avatar-wrap img:hover {
+  transform: scale(1.05);
+  box-shadow: 0 8px 24px rgba(37,99,235,0.2);
+}
+
+/* ============ Link Effects ============ */
+.link-blue, .link-gray {
+  transition: opacity 0.2s;
+}
+
+/* ============ Scrollbar Enhancement (subtle) ============ */
+.content-area::-webkit-scrollbar { width: 3px; }
+.content-area::-webkit-scrollbar-track { background: transparent; }
+.content-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+.content-area::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
+
+.visit-list-scroll::-webkit-scrollbar { width: 3px; }
+.visit-list-scroll::-webkit-scrollbar-track { background: transparent; }
+.visit-list-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+.visit-list-scroll::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
+
+/* ============ Report Body Enhancement ============ */
+.report-body {
+  transition: all 0.2s ease;
+}
+
+/* ============ Financial Report Workspace Styles ============ */
+.fs-workspace {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--white);
+}
+.fs-workspace-header {
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.fs-workspace-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+}
+.fs-workspace-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 10px;
+  background: #EFF6FF;
+  color: var(--primary);
+  font-weight: 500;
+}
+.fs-workspace-badge.readonly {
+  background: #FEF3C7;
+  color: #D97706;
+}
+
+/* Step Indicator */
+.fs-step-indicator {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 8px;
+  margin-bottom: 16px;
+}
+.fs-step-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+.fs-step-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  left: calc(50% + 16px);
+  right: calc(-50% + 16px);
+  height: 2px;
+  background: var(--border);
+}
+.fs-step-item.completed:not(:last-child)::after {
+  background: var(--success);
+}
+.fs-step-item.active:not(:last-child)::after {
+  background: linear-gradient(to right, var(--primary), var(--border));
+}
+.fs-step-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--bg-gray);
+  color: var(--text-tertiary);
+  position: relative;
+  z-index: 1;
+  border: 2px solid var(--bg-gray);
+  transition: all 0.3s ease;
+}
+.fs-step-item.completed .fs-step-icon {
+  background: var(--success);
+  color: white;
+  border-color: var(--success);
+}
+.fs-step-item.active .fs-step-icon {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
+  animation: pulseStep 2s infinite;
+}
+.fs-step-item.viewing .fs-step-icon {
+  background: #93C5FD;
+  color: white;
+  border-color: #3B82F6;
+}
+@keyframes pulseStep {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(37,99,235,0.3); }
+  50% { box-shadow: 0 0 0 6px rgba(37,99,235,0); }
+}
+.fs-step-label {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-top: 6px;
+  text-align: center;
+}
+.fs-step-item.active .fs-step-label,
+.fs-step-item.completed .fs-step-label {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+.fs-step-item.viewing .fs-step-label {
+  color: #3B82F6;
+}
+
+/* Workspace Content */
+.fs-workspace-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  -webkit-overflow-scrolling: touch;
+}
+.fs-workspace-content::-webkit-scrollbar { width: 3px; }
+.fs-workspace-content::-webkit-scrollbar-track { background: transparent; }
+.fs-workspace-content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* Upload Step */
+.fs-upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  padding: 32px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  background: var(--bg-light);
+}
+.fs-upload-zone:hover {
+  border-color: var(--primary-light);
+  background: #EFF6FF;
+}
+.fs-upload-zone.dragover {
+  border-color: var(--primary);
+  background: #DBEAFE;
+}
+.fs-upload-icon {
+  font-size: 40px;
+  margin-bottom: 12px;
+  color: var(--text-tertiary);
+}
+.fs-upload-zone:hover .fs-upload-icon {
+  color: var(--primary);
+}
+.fs-upload-text {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+.fs-upload-hint {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+.fs-upload-input {
+  display: none;
+}
+
+/* File List */
+.fs-file-list {
+  margin-top: 16px;
+}
+.fs-file-item {
+  display: flex;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--bg-light);
+  border-radius: 10px;
+  margin-bottom: 8px;
+  position: relative;
+  transition: all 0.2s ease;
+}
+.fs-file-item:hover {
+  background: #F3F4F6;
+}
+.fs-file-item .fs-file-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #EFF6FF, #DBEAFE);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  color: var(--primary);
+  flex-shrink: 0;
+}
+.fs-file-item .fs-file-info {
+  flex: 1;
+  min-width: 0;
+  margin-left: 10px;
+}
+.fs-file-item .fs-file-name {
+  font-size: 13px;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fs-file-item .fs-file-meta {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+}
+.fs-file-item .fs-file-actions {
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.fs-file-item:hover .fs-file-actions {
+  opacity: 1;
+}
+.fs-file-item .fs-file-action-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: none;
+  background: white;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.fs-file-item .fs-file-action-btn:hover {
+  background: var(--primary);
+  color: white;
+}
+.fs-file-item .fs-file-action-btn.delete:hover {
+  background: var(--danger);
+}
+
+/* Report Type Selector */
+.fs-type-selector {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+.fs-type-btn {
+  flex: 1;
+  padding: 10px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: white;
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+}
+.fs-type-btn:hover {
+  border-color: var(--primary-light);
+  color: var(--primary);
+}
+.fs-type-btn.active {
+  border-color: var(--primary);
+  background: #EFF6FF;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/* Template Selector */
+.fs-template-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.fs-template-tag {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: white;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.fs-template-tag:hover {
+  border-color: var(--primary-light);
+  color: var(--primary);
+}
+.fs-template-tag.active {
+  border-color: var(--primary);
+  background: #EFF6FF;
+  color: var(--primary);
+  font-weight: 500;
+}
+.fs-template-tag .fs-star {
+  color: var(--accent-orange);
+}
+
+/* Extract Result Table */
+.fs-extract-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.fs-extract-table th {
+  background: var(--bg-gray);
+  padding: 10px 8px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-size: 11px;
+  border-bottom: 1px solid var(--border);
+}
+.fs-extract-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-primary);
+  vertical-align: middle;
+}
+.fs-extract-table tr:hover td {
+  background: var(--bg-light);
+}
+.fs-extract-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fs-extract-field-name {
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fs-extract-value {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.fs-extract-value.empty {
+  color: var(--text-tertiary);
+  font-style: italic;
+}
+.fs-confidence-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.fs-confidence-badge.high {
+  background: #D1FAE5;
+  color: #059669;
+}
+.fs-confidence-badge.medium {
+  background: #FEF3C7;
+  color: #D97706;
+}
+.fs-confidence-badge.low {
+  background: #FEE2E2;
+  color: #DC2626;
+}
+.fs-confidence-badge.none {
+  background: var(--bg-gray);
+  color: var(--text-tertiary);
+}
+
+/* Map Step */
+.fs-map-layout {
+  display: flex;
+  gap: 12px;
+  height: calc(100% - 140px);
+}
+.fs-map-column {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-light);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.fs-map-column-header {
+  padding: 10px 12px;
+  background: white;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.fs-map-column-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+.fs-map-column-content::-webkit-scrollbar { width: 3px; }
+.fs-map-column-content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+.fs-map-field {
+  padding: 8px 10px;
+  background: white;
+  border-radius: 8px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.fs-map-field:hover {
+  border-color: var(--primary-light);
+}
+.fs-map-field.selected {
+  border-color: var(--primary);
+  background: #EFF6FF;
+}
+.fs-map-field.mapped {
+  border-color: var(--success);
+  background: #F0FDF4;
+}
+.fs-map-field .fs-map-target {
+  font-size: 11px;
+  color: var(--success);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.fs-map-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  background: #FEF3C7;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #92400E;
+  margin-bottom: 12px;
+}
+
+/* Export Step */
+.fs-export-json {
+  background: #1E293B;
+  border-radius: 12px;
+  padding: 16px;
+  overflow-x: auto;
+  position: relative;
+}
+.fs-export-json pre {
+  margin: 0;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #E2E8F0;
+}
+.fs-json-key { color: #93C5FD; }
+.fs-json-string { color: #86EFAC; }
+.fs-json-number { color: #FCD34D; }
+.fs-json-boolean { color: #FCA5A5; }
+.fs-json-null { color: #94A3B8; }
+.fs-json-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.fs-copy-btn {
+  flex: 1;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: white;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.fs-copy-btn:hover {
+  background: var(--bg-light);
+  border-color: var(--primary-light);
+}
+.fs-copy-btn.copied {
+  background: var(--success);
+  color: white;
+  border-color: var(--success);
+}
+
+/* AI Button */
+.fs-ai-btn {
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, #FBBF24, #F59E0B);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.25s ease;
+  box-shadow: 0 4px 12px rgba(245,158,11,0.3);
+  margin-top: 12px;
+}
+.fs-ai-btn:hover {
+  box-shadow: 0 6px 20px rgba(245,158,11,0.4);
+  transform: translateY(-1px);
+}
+.fs-ai-btn:active {
+  transform: scale(0.98);
+}
+.fs-ai-btn.loading {
+  pointer-events: none;
+  opacity: 0.8;
+}
+.fs-ai-btn.loading::after {
+  content: '';
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+/* History Records */
+.fs-history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.fs-history-table th {
+  background: var(--bg-gray);
+  padding: 10px 8px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-size: 11px;
+  position: sticky;
+  top: 0;
+  cursor: pointer;
+  user-select: none;
+}
+.fs-history-table th:hover {
+  background: #E5E7EB;
+}
+.fs-history-table th .fs-sort-icon {
+  margin-left: 4px;
+  font-size: 10px;
+}
+.fs-history-table td {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-primary);
+}
+.fs-history-table tr:hover td {
+  background: var(--bg-light);
+}
+.fs-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.fs-status-badge.pending { background: #F3F4F6; color: var(--text-tertiary); }
+.fs-status-badge.uploading { background: #DBEAFE; color: #2563EB; }
+.fs-status-badge.extracting { background: #FEF3C7; color: #D97706; animation: pulseGlow 2s infinite; }
+.fs-status-badge.extracted { background: #D1FAE5; color: #059669; }
+.fs-status-badge.mapping { background: #FEF3C7; color: #D97706; animation: pulseGlow 2s infinite; }
+.fs-status-badge.completed { background: #D1FAE5; color: #059669; }
+.fs-status-badge.failed { background: #FEE2E2; color: #DC2626; }
+
+/* Pagination */
+.fs-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  border-top: 1px solid var(--border);
+}
+.fs-pagination-btn {
+  min-width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: white;
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fs-pagination-btn:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.fs-pagination-btn.active {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
+}
+.fs-pagination-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Filter */
+.fs-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.fs-filter-select {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12px;
+  background: white;
+  cursor: pointer;
+  min-width: 100px;
+}
+.fs-filter-select:focus {
+  outline: none;
+  border-color: var(--primary-light);
+}
+
+/* Workspace Footer */
+.fs-workspace-footer {
+  padding: 16px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+  background: white;
+}
+.fs-workspace-footer .btn-primary {
+  margin-top: 0;
+}
+
+/* Loading Skeleton */
+.fs-skeleton-row {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  animation: shimmer 1.5s infinite;
+}
+.fs-skeleton-cell {
+  height: 16px;
+  background: var(--bg-gray);
+  border-radius: 4px;
+}
+
+/* Expand/Collapse */
+.fs-expand-btn {
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 4px 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.fs-raw-response {
+  margin-top: 12px;
+  padding: 12px;
+  background: var(--bg-gray);
+  border-radius: 8px;
+  font-family: monospace;
+  font-size: 11px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+/* Map Count */
+.fs-map-count {
+  padding: 12px;
+  background: #F0FDF4;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #166534;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+.fs-map-count strong {
+  color: var(--success);
+}
+
+/* Null Value */
+.fs-null-value {
+  color: var(--text-tertiary);
+  font-style: italic;
+}
+
+/* Inline Edit */
+.fs-edit-input {
+  width: 80px;
+  padding: 4px 8px;
+  border: 1px solid var(--primary);
+  border-radius: 4px;
+  font-size: 12px;
+  outline: none;
+}
+.fs-delete-field {
+  opacity: 0;
+  transition: opacity 0.2s;
+  background: none;
+  border: none;
+  color: var(--danger);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 4px;
+}
+tr:hover .fs-delete-field {
+  opacity: 1;
+}
+
+/* ============ Utility ============ */
+.hidden { display: none !important; }
+.mt-8 { margin-top: 8px; }
+.mt-12 { margin-top: 12px; }
+.mb-12 { margin-bottom: 12px; }
+.full-width { width: 100%; }
+</style>
+</head>
+<body>
+
+<!-- Side Drawer -->
+<div class="drawer-overlay" id="drawerOverlay">
+  <div class="drawer">
+    <div class="drawer-header">
+      <h3>对话记录</h3>
+      <p>查看历史对话</p>
+    </div>
+    <div class="drawer-body" id="drawerBody">
+      <div class="drawer-item" onclick="restoreChat('什么是问鼎AI？有哪些功能？')">
+        <span class="d-icon">&#128172;</span>
+        <div class="d-text">
+          <div class="d-title">什么是问鼎AI？有哪些功能？</div>
+          <div class="d-sub">刚刚</div>
+        </div>
+      </div>
+      <div class="drawer-item" onclick="restoreChat('如何提升客户的满意度和忠诚度？')">
+        <span class="d-icon">&#128172;</span>
+        <div class="d-text">
+          <div class="d-title">如何提升客户的满意度和忠诚度？</div>
+          <div class="d-sub">刚刚</div>
+        </div>
+      </div>
+      <div class="drawer-item" onclick="restoreChat('AI给银行业带来了什么新的变化和挑战？')">
+        <span class="d-icon">&#128172;</span>
+        <div class="d-text">
+          <div class="d-title">AI给银行业带来了什么新的变化...</div>
+          <div class="d-sub">刚刚</div>
+        </div>
+      </div>
+    </div>
+    <div class="drawer-footer">问鼎AI 智能助手</div>
+  </div>
+</div>
+
+<div class="phone-container">
+  <div class="phone-screen">
+
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <div class="status-time" id="statusTime">9:41</div>
+      <div class="status-icons">
+        <span>📶</span><span>WiFi</span><span>🔋</span>
+      </div>
+    </div>
+
+    <!-- Nav Bar -->
+    <div class="nav-bar" id="navBar">
+      <div class="nav-left">
+        <button class="nav-btn" id="navBack" style="display:none;">&#x2190;</button>
+        <button class="nav-btn" id="navMenu" style="display:none;">&#x2261;</button>
+      </div>
+      <div class="nav-center" id="navCenter">
+        <div class="nav-title" id="navTitle">问鼎AI</div>
+      </div>
+      <div class="nav-right">
+        <button class="nav-btn" id="navEdit" style="display:none;">&#x270F;</button>
+        <button class="nav-btn" id="navDownload" style="display:none;">&#x2B07;</button>
+        <button class="nav-btn" id="navRefresh" style="display:none;">&#x21BB;</button>
+        <button class="nav-btn" id="navHome" style="display:none;">&#x2302;</button>
+      </div>
+    </div>
+
+    <!-- Content Area -->
+    <div class="content-area" id="contentArea">
+
+      <!-- ====== Page: Home ====== -->
+      <div class="page active" id="page-home">
+        <div class="home-content">
+          <div class="ai-avatar-wrap">
+            <img src="./images/ai-avatar-v2.png" alt="AI头像" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22100%22 height=%22100%22><circle cx=%2250%22 cy=%2250%22 r=%2250%22 fill=%22%233B82F6%22/><text x=%2250%22 y=%2258%22 text-anchor=%22middle%22 font-size=%2232%22 fill=%22white%22>AI</text></svg>'">
+            <h2>嗨！我是问鼎AI</h2>
+          </div>
+          <p class="home-desc">帮您解答中原银行相关的业务知识、产品知识、系统操作、管理规定，还可以帮您写文案、润色文档，您的疑问或任务都可以交给我&#128522;</p>
+          <p class="home-tips">tips：点击左上角"&#x2261;"，可查看对话记录</p>
+          <div class="suggest-cards" id="suggestCards">
+            <div class="suggest-card" data-q="什么是问鼎AI？有哪些功能？"><span class="suggest-icon">?</span>什么是问鼎AI？有哪些功能？</div>
+            <div class="suggest-card" data-q="如何提升客户的满意度和忠诚度？"><span class="suggest-icon">★</span>如何提升客户的满意度和忠诚度？</div>
+            <div class="suggest-card" data-q="AI给银行业带来了什么新的变化和挑战？"><span class="suggest-icon">AI</span>AI给银行业带来了什么新的变化和挑战？</div>
+          </div>
+          <div class="chat-area" id="chatArea"></div>
+          <div class="search-wrap">
+            <div class="search-tags">
+              <span class="tag-item">&#x1F512; 思考</span>
+              <span class="tag-item">专家模式</span>
+              <span class="tag-item">创作</span>
+              <span class="tag-item">热门</span>
+              <span class="tag-item">&#x1F5D1;</span>
+            </div>
+            <div class="search-box">
+              <button class="mic-btn">&#127908;</button>
+              <input type="text" id="searchInput" placeholder="有问题尽管问我">
+              <button class="send-btn" id="sendBtn">&#x27A4;</button>
+            </div>
+          </div>
+          <p style="font-size:11px;color:var(--text-tertiary);text-align:center;margin-top:10px;line-height:1.5;">内容由问鼎AI大模型生成，仅供参考</p>
+        </div>
+      </div>
+
+      <!-- ====== Page: Credit ====== -->
+      <div class="page" id="page-credit">
+        <div class="credit-content">
+          <div class="entry-cards">
+            <div class="entry-card orange" id="entryVisit">
+              <img src="./images/icon-visit-v3.png" alt="拜访" class="entry-img" onerror="this.style.display='none'">
+              <span>拜访一页通</span>
+            </div>
+            <div class="entry-card blue" id="entryAnalysis">
+              <img src="./images/icon-analysis-v3.png" alt="分析" class="entry-img" onerror="this.style.display='none'">
+              <span>流水分析</span>
+            </div>
+            <div class="entry-card green" id="entryFinance">
+              <img src="./images/icon-finance-v3.png" alt="财报" class="entry-img" onerror="this.style.display='none'">
+              <span>财报识别</span>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:center;margin-bottom:16px;position:relative;">
+            <div class="bubble-tag">提质、增效、灵活</div>
+          </div>
+          <div id="creditMainArea">
+            <!-- Dynamic content -->
+          </div>
+          <button class="btn-primary" id="btnCreateReport">创建尽调报告</button>
+        </div>
+      </div>
+
+      <!-- ====== Page: Credit List ====== -->
+      <div class="page" id="page-credit-list">
+        <div class="credit-content">
+          <h3 style="font-size:16px;font-weight:600;margin-bottom:12px;">信贷报告列表</h3>
+          <div class="credit-list" id="creditReportList"></div>
+        </div>
+      </div>
+
+      <!-- ====== Page: Visit Welcome ====== -->
+      <div class="page" id="page-visit">
+        <div class="visit-layout">
+          <div class="visit-scroll-area">
+            <h2>欢迎使用<span class="highlight">拜访一页通</span></h2>
+            <p class="subtitle">利用客户工商、发票等信息，智能分析客户资质<br>依托大模型技术，精准提升您的拜访效率，不错过每一位优质客户</p>
+            <img src="./images/ai-hero-chip-v2.png" alt="AI芯片" class="hero-img" onerror="this.style.display='none'">
+            <div class="info-card">
+              <strong style="color:var(--text-primary);">拜访一页通</strong> 是一款基于大模型技术的智能客户拜访辅助工具。通过分析客户的工商信息、发票数据等多维信息，帮助客户经理快速了解客户资质，制定精准拜访策略，提升营销成功率。
+            </div>
+            <div class="tooltip-wrap" id="tooltipWrap">
+              <span class="link-blue" id="funcIntroLink">查看功能介绍 &#x2192;</span>
+              <div class="tooltip-box" id="tooltipBox">
+                拜访一页通旨在提升客户经理拜访效率：拜访前可快速分析客户资质，制定拜访计划；拜访后，若已拿到客户发票数据可将其上传，通过AI辅助分析客户资质，帮您判断营销授信机会。
+              </div>
+            </div>
+          </div>
+          <div class="visit-fixed-bottom">
+            <button class="btn-primary" id="btnCreateVisit">创建拜访</button>
+            <span class="link-gray" id="linkVisitList">&#x2261; 查看拜访列表</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====== Page: Visit List ====== -->
+      <div class="page" id="page-visit-list">
+        <div class="visit-list-content">
+          <div class="visit-list-scroll" id="visitCards"></div>
+          <button class="btn-primary" id="btnCreateVisit2" style="margin-top:12px;flex-shrink:0;">创建拜访</button>
+        </div>
+      </div>
+
+      <!-- ====== Page: Create Visit ====== -->
+      <div class="page" id="page-visit-create">
+        <div class="form-content">
+          <div class="form-group">
+            <label>拜访公司名称</label>
+            <input type="text" id="vcCompany" placeholder="请输入公司名称">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>客户号日期</label>
+              <input type="date" id="vcCustDate">
+            </div>
+            <div class="form-group">
+              <label>首次开户日期</label>
+              <input type="date" id="vcFirstDate">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>信贷主办客户经理</label>
+              <input type="text" id="vcManagerName" placeholder="姓名">
+            </div>
+            <div class="form-group">
+              <label>&nbsp;</label>
+              <input type="text" id="vcManagerCode" placeholder="工号">
+            </div>
+          </div>
+          <div class="form-group">
+            <div class="upload-btn" id="uploadBtn">
+              <span>&#128206;</span> 上传发票文件
+            </div>
+            <input type="file" id="fileInput" accept=".json,.jsonl,.txt,.md,.xls,.xlsx,.csv" style="display:none;">
+            <p class="upload-note">暂无客户发票时，可先生成基础报告，后续补充上传，支持json、jsonl、txt、md、xls、xlsx、csv等文件格式</p>
+            <div class="file-name" id="fileName"></div>
+          </div>
+          <div class="form-group">
+            <div class="config-btn" id="configBtn">
+              <span>&#x2699;&#xFE0F;</span> 模型配置
+            </div>
+          </div>
+          <button class="btn-primary" id="btnGenerateReport">生成报告</button>
+        </div>
+      </div>
+
+      <!-- ====== Page: Report View ====== -->
+      <div class="page" id="page-report-view">
+        <div class="report-content">
+          <div class="report-notice"><span>&#128221; 自定义上传报告</span><span style="color:var(--text-tertiary);font-size:12px;">您上传的自定义分析报告</span></div>
+          <div class="report-body" id="reportBody"></div>
+          <textarea class="edit-textarea hidden" id="editTextarea"></textarea>
+          <div class="bottom-actions">
+            <button class="btn-primary hidden" id="btnSaveReport" style="margin-top:0;">保存</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====== Page: Financial Statement Workspace ====== -->
+      <div class="page" id="page-fs-workspace">
+        <div class="fs-workspace" id="fsWorkspace">
+          <!-- Header with Step Indicator -->
+          <div class="fs-workspace-header">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+              <div class="fs-workspace-title">财报识别工作台</div>
+              <div class="fs-workspace-badge" id="fsViewModeBadge" style="display:none;">
+                <span>&#128065;</span> 查看模式
+              </div>
+            </div>
+            <div class="fs-step-indicator" id="fsStepIndicator">
+              <div class="fs-step-item active" data-step="1">
+                <div class="fs-step-icon">1</div>
+                <div class="fs-step-label">上传报表</div>
+              </div>
+              <div class="fs-step-item" data-step="2">
+                <div class="fs-step-icon">2</div>
+                <div class="fs-step-label">财报识别</div>
+              </div>
+              <div class="fs-step-item" data-step="3">
+                <div class="fs-step-icon">3</div>
+                <div class="fs-step-label">财报映射</div>
+              </div>
+              <div class="fs-step-item" data-step="4">
+                <div class="fs-step-icon">4</div>
+                <div class="fs-step-label">导出结果</div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Content Area -->
+          <div class="fs-workspace-content" id="fsWorkspaceContent">
+            <!-- Step 1: Upload -->
+            <div class="fs-step-content" id="fsStep1">
+              <div class="fs-upload-zone" id="fsUploadZone">
+                <div class="fs-upload-icon">&#128247;</div>
+                <div class="fs-upload-text">点击或拖拽上传报表图片</div>
+                <div class="fs-upload-hint">支持 .png/.jpg/.jpeg/.gif/.bmp/.webp/.pdf/.xlsx/.xls/.csv</div>
+                <input type="file" class="fs-upload-input" id="fsFileInput" multiple accept="image/*,.pdf,.xlsx,.xls,.csv">
+              </div>
+              <div class="fs-file-list" id="fsFileList"></div>
+              
+              <div style="margin-top:16px;">
+                <div style="font-size:13px;font-weight:500;color:var(--text-primary);margin-bottom:8px;">报表类型</div>
+                <div class="fs-type-selector">
+                  <button class="fs-type-btn active" data-type="balance_sheet">资产负债表</button>
+                  <button class="fs-type-btn" data-type="income_statement">利润表</button>
+                  <button class="fs-type-btn" data-type="cash_flow">现金流量表</button>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Step 2: Extract -->
+            <div class="fs-step-content" id="fsStep2" style="display:none;">
+              <div style="margin-bottom:12px;">
+                <div style="font-size:13px;font-weight:500;color:var(--text-primary);margin-bottom:8px;">提示词模板</div>
+                <div class="fs-template-list" id="fsTemplateList"></div>
+              </div>
+              
+              <div style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+                <div style="font-size:13px;font-weight:500;color:var(--text-primary);">提取结果</div>
+                <button class="fs-expand-btn" id="fsToggleRaw">
+                  <span>&#9660;</span> 查看原始响应
+                </button>
+              </div>
+              <div class="fs-raw-response" id="fsRawResponse" style="display:none;"></div>
+              
+              <div style="overflow-x:auto;">
+                <table class="fs-extract-table" id="fsExtractTable">
+                  <thead>
+                    <tr>
+                      <th>字段名称</th>
+                      <th>本期金额</th>
+                      <th>上期金额</th>
+                      <th>置信度</th>
+                    </tr>
+                  </thead>
+                  <tbody id="fsExtractBody"></tbody>
+                </table>
+              </div>
+            </div>
+            
+            <!-- Step 3: Map -->
+            <div class="fs-step-content" id="fsStep3" style="display:none;">
+              <div class="fs-map-hint" id="fsMapHint">
+                <span>&#9432;</span>
+                <span id="fsMapHintText">当前报表类型：资产负债表，标准字段 27 个</span>
+              </div>
+              <button class="fs-ai-btn" id="fsAiMapBtn">
+                <span>&#x2728;</span> AI智能映射
+              </button>
+              <div class="fs-map-count" id="fsMapCount">
+                <span>已映射</span>
+                <span><strong id="fsMappedCount">0</strong> / <span id="fsTotalFields">0</span> 个字段</span>
+              </div>
+              <div class="fs-map-layout" style="margin-top:12px;height:auto;">
+                <div class="fs-map-column" style="height:300px;">
+                  <div class="fs-map-column-header">
+                    <span>提取字段</span>
+                    <span id="fsExtractFieldCount">0</span>
+                  </div>
+                  <div class="fs-map-column-content" id="fsExtractFields"></div>
+                </div>
+                <div class="fs-map-column" style="height:300px;">
+                  <div class="fs-map-column-header">
+                    <span>标准字段</span>
+                    <span id="fsStandardFieldCount">0</span>
+                  </div>
+                  <div class="fs-map-column-content" id="fsStandardFields"></div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Step 4: Export -->
+            <div class="fs-step-content" id="fsStep4" style="display:none;">
+              <div style="font-size:13px;font-weight:500;color:var(--text-primary);margin-bottom:8px;">JSON 预览</div>
+              <div class="fs-export-json">
+                <pre id="fsJsonPreview"></pre>
+              </div>
+              <div class="fs-json-actions">
+                <button class="fs-copy-btn" id="fsCopyBtn">
+                  <span>&#128203;</span> 复制
+                </button>
+                <button class="fs-copy-btn" id="fsDownloadJsonBtn">
+                  <span>&#11015;</span> 下载JSON
+                </button>
+                <button class="fs-copy-btn" id="fsDownloadExcelBtn">
+                  <span>&#128196;</span> 下载Excel
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Footer Actions -->
+          <div class="fs-workspace-footer">
+            <button class="btn-primary" id="fsPrimaryBtn">上传并开始处理</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====== Page: Financial Statement History ====== -->
+      <div class="page" id="page-fs-history">
+        <div class="credit-content" style="padding-bottom:60px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+            <h3 style="font-size:16px;font-weight:600;">处理记录</h3>
+            <button class="btn-sm" id="fsNewBtn" style="background:var(--primary);color:white;border-color:var(--primary);">新建识别</button>
+          </div>
+          <div class="fs-filter-bar">
+            <select class="fs-filter-select" id="fsStatusFilter">
+              <option value="">全部状态</option>
+              <option value="pending">待处理</option>
+              <option value="extracting">识别中</option>
+              <option value="extracted">已识别</option>
+              <option value="mapping">映射中</option>
+              <option value="completed">已完成</option>
+              <option value="failed">失败</option>
+            </select>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="fs-history-table" id="fsHistoryTable">
+              <thead>
+                <tr>
+                  <th data-sort="time">时间 <span class="fs-sort-icon">&#8595;</span></th>
+                  <th data-sort="filename">文件名</th>
+                  <th data-sort="type">报表类型</th>
+                  <th data-sort="status">状态</th>
+                  <th>字段数</th>
+                  <th>已映射</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="fsHistoryBody"></tbody>
+            </table>
+          </div>
+          <div class="fs-pagination" id="fsPagination"></div>
+        </div>
+      </div>
+
+      <!-- ====== Page: Placeholder ====== -->
+      <div class="page" id="page-placeholder">
+        <div class="placeholder-content">
+          <div class="icon" id="placeholderIcon">&#128200;</div>
+          <p>功能开发中</p>
+          <span class="sub-text">敬请期待，即将上线</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="bottom-nav" id="bottomNav">
+      <div class="nav-item active" data-page="page-home" data-tab="chat">
+        <svg class="nav-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        <span class="nav-label">对话</span>
+      </div>
+      <div class="nav-item" data-page="page-placeholder" data-tab="data" data-icon="&#128200;">
+        <svg class="nav-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span class="nav-label">问数</span>
+      </div>
+      <div class="nav-item" data-page="page-credit" data-tab="credit">
+        <svg class="nav-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>
+        <span class="nav-label">信贷</span>
+      </div>
+      <div class="nav-item" data-page="page-placeholder" data-tab="discover" data-icon="&#128269;">
+        <svg class="nav-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+        <span class="nav-label">发现</span>
+      </div>
+      <div class="nav-item" data-page="page-placeholder" data-tab="me" data-icon="&#128100;">
+        <svg class="nav-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span class="nav-label">我的</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Model Config Modal -->
+<div class="modal-overlay" id="configModal">
+  <div class="modal-box">
+    <h3>模型配置</h3>
+    <div class="form-group">
+      <label>API地址</label>
+      <input type="text" id="cfgApiUrl" placeholder="http://...">
+    </div>
+    <div class="form-group">
+      <label>模型名称</label>
+      <input type="text" id="cfgModel" placeholder="模型名称">
+    </div>
+    <div class="form-group">
+      <label>API Key</label>
+      <input type="text" id="cfgApiKey" placeholder="your-api-key">
+    </div>
+    <div class="form-row toggle-row">
+      <div class="form-group toggle-group">
+        <label class="toggle-label">
+          <span>启用思考</span>
+          <input type="checkbox" id="cfgEnableThinking" class="toggle-switch">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="form-group toggle-group">
+        <label class="toggle-label">
+          <span>流式输出</span>
+          <input type="checkbox" id="cfgStreamOutput" class="toggle-switch">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>提示词模板</label>
+      <textarea id="cfgPromptTemplate" rows="5" placeholder="请输入提示词模板..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="cfgCancel">取消</button>
+      <button class="btn-save" id="cfgSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Download Format Modal -->
+<div class="modal-overlay" id="downloadModal">
+  <div class="modal-box">
+    <h3>选择下载格式</h3>
+    <div class="form-group">
+      <button class="btn-primary" id="dlMd" style="margin-bottom:8px;">下载为 .md</button>
+      <button class="btn-primary" id="dlTxt" style="margin-bottom:8px;background:var(--success);">下载为 .txt</button>
+      <button class="btn-primary" style="background:var(--accent-orange);" id="dlJson">下载为 .json</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="dlCancel">取消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================
+   Credit Assistant SPA - JavaScript
+   ============================================ */
+
+// ========== Constants ==========
+const STORAGE_KEYS = {
+  VISIT_LIST: 'credit_visit_list',
+  REPORTS: 'credit_reports',
+  CREDIT_REPORTS: 'credit_report_list',
+  MODEL_CONFIG: 'model_config',
+  CHAT_HISTORY: 'chat_history',
+  FS_HISTORY: 'fs_history',
+  FS_PROMPTS: 'fs_prompts'
+};
+
+const AI_RESPONSES = {
+  '什么是问鼎AI？有哪些功能？': `问鼎AI是中原银行推出的智能助手，基于先进的大模型技术打造。主要功能包括：<br><br>
+1. <b>业务知识解答</b>：解答银行业务、产品、系统操作相关问题<br>
+2. <b>文案创作</b>：帮您撰写营销文案、报告、邮件等<br>
+3. <b>文档润色</b>：优化报告、方案等文档的表达<br>
+4. <b>管理规定查询</b>：快速查询银行内部管理规定和流程<br>
+5. <b>智能分析</b>：辅助客户资质分析、授信评估等`,
+  '如何提升客户的满意度和忠诚度？': `提升客户满意度和忠诚度可以从以下几个方面入手：<br><br>
+1. <b>个性化服务</b>：深入了解客户需求，提供定制化的金融产品和服务<br>
+2. <b>快速响应</b>：及时回复客户咨询，高效处理业务申请<br>
+3. <b>主动关怀</b>：定期回访，在关键节点（生日、节日）送上祝福<br>
+4. <b>增值服务</b>：提供金融知识讲座、资产配置建议等增值服务<br>
+5. <b>数字化体验</b>：优化手机银行、小程序等渠道的使用体验<br>
+6. <b>投诉处理</b>：建立高效的投诉处理机制，化危为机`,
+  'AI给银行业带来了什么新的变化和挑战？': `AI正在深刻改变银行业的格局：<br><br>
+<b>新变化：</b><br>
+1. 智能风控：通过大数据和AI模型实现精准授信和风险预警<br>
+2. 智能客服：7x24小时在线服务，大幅提升服务效率<br>
+3. 精准营销：基于客户画像实现个性化产品推荐<br>
+4. 流程自动化：RPA+AI实现业务流程智能化<br><br>
+<b>新挑战：</b><br>
+1. 数据安全与隐私保护要求更高<br>
+2. 模型可解释性和公平性需要关注<br>
+3. 人才储备和技术投入压力大<br>
+4. 监管合规要求不断升级`
+};
+
+const DEMO_VISITS = [
+  {
+    id: 'v001',
+    companyName: '郑州鑫达建材有限公司',
+    customerDate: '2023-08-15',
+    firstAccountDate: '2019-03-22',
+    managerName: '张伟',
+    managerCode: 'ZY001823',
+    fileContent: '',
+    fileName: '',
+    status: 'completed',
+    hasReport: true,
+    createTime: '2024-01-10 14:30',
+    reportContent: `# 郑州鑫达建材有限公司拜访分析报告
+
+## 一、企业基本信息
+
+| 项目 | 内容 |
+|------|------|
+| 企业名称 | 郑州鑫达建材有限公司 |
+| 成立时间 | 2015年6月 |
+| 注册资本 | 5000万元 |
+| 所属行业 | 建材批发与零售 |
+| 年营业额 | 约2.3亿元 |
+
+## 二、经营情况分析
+
+该企业主营建筑材料的批发与零售业务，在郑州地区拥有稳定的客户群体。近年来业务发展稳健，年营业额保持在2亿元以上。
+
+### 优势
+- 经营年限较长，行业经验丰富
+- 客户群体稳定，订单持续性较好
+- 与多家大型建筑企业建立了长期合作关系
+
+### 风险点
+- 建材行业受房地产周期影响较大
+- 应收账款周转需要关注
+
+## 三、授信建议
+
+建议给予<strong>500万元</strong>流动资金贷款额度，用于补充经营性流动资金。建议采用应收账款质押方式增信。`
+  },
+  {
+    id: 'v002',
+    companyName: '河南绿源农业科技发展有限公司',
+    customerDate: '2023-10-20',
+    firstAccountDate: '2021-05-08',
+    managerName: '李娜',
+    managerCode: 'LN002456',
+    fileContent: '',
+    fileName: '',
+    status: 'completed',
+    hasReport: true,
+    createTime: '2024-01-15 09:15',
+    reportContent: `# 河南绿源农业科技发展有限公司拜访分析报告
+
+## 一、企业基本信息
+
+| 项目 | 内容 |
+|------|------|
+| 企业名称 | 河南绿源农业科技发展有限公司 |
+| 成立时间 | 2021年5月 |
+| 注册资本 | 3000万元 |
+| 所属行业 | 农业科技推广与服务 |
+| 年营业额 | 约8000万元 |
+
+## 二、经营情况分析
+
+该企业专注于农业新技术推广和农产品深加工，是省级农业产业化重点龙头企业。
+
+### 优势
+- 享受多项农业扶持政策
+- 技术壁垒较高，拥有多项专利
+- 产品市场需求稳定
+
+### 风险点
+- 成立时间较短，经营历史有限
+- 农业行业受自然条件影响较大
+
+## 三、授信建议
+
+建议给予<strong>300万元</strong>短期流动资金贷款，可搭配政府风险补偿基金使用。`
+  },
+  {
+    id: 'v003',
+    companyName: '洛阳重工机械制造有限公司',
+    customerDate: '2024-02-01',
+    firstAccountDate: '2018-11-15',
+    managerName: '王强',
+    managerCode: 'WQ003912',
+    fileContent: '',
+    fileName: '',
+    status: 'generating',
+    hasReport: false,
+    createTime: '2024-02-05 16:45',
+    reportContent: ''
+  },
+  {
+    id: 'v004',
+    companyName: '新乡市康乐医疗器械有限公司',
+    customerDate: '2024-02-10',
+    firstAccountDate: '2020-07-30',
+    managerName: '赵敏',
+    managerCode: 'ZM004567',
+    fileContent: '',
+    fileName: '',
+    status: 'failed',
+    hasReport: false,
+    createTime: '2024-02-12 11:20',
+    reportContent: ''
+  }
+];
+
+/* ============================================
+   Financial Statement Constants
+   ============================================ */
+
+// 标准字段定义
+const STANDARD_FIELDS = {
+  balance_sheet: [
+    '货币资金', '应收票据', '应收账款', '预付款项', '其他应收款', '存货',
+    '其他流动资产', '流动资产合计', '长期股权投资', '固定资产', '无形资产',
+    '非流动资产合计', '资产总计', '短期借款', '应付票据', '应付账款',
+    '预收款项', '其他应付款', '流动负债合计', '长期借款', '非流动负债合计',
+    '负债合计', '实收资本', '资本公积', '盈余公积', '未分配利润', '所有者权益合计'
+  ],
+  income_statement: [
+    '营业收入', '营业成本', '税金及附加', '销售费用', '管理费用', '财务费用',
+    '资产减值损失', '营业利润', '营业外收入', '营业外支出', '利润总额',
+    '所得税费用', '净利润'
+  ],
+  cash_flow: [
+    '销售商品/提供劳务收到的现金', '经营活动现金流入小计', '购买商品/接受劳务支付的现金',
+    '支付给职工以及为职工支付的现金', '经营活动现金流出小计', '经营活动产生的现金流量净额',
+    '投资活动现金流入小计', '投资活动现金流出小计', '投资活动产生的现金流量净额',
+    '吸收投资收到的现金', '取得借款收到的现金', '筹资活动现金流入小计',
+    '筹资活动现金流出小计', '筹资活动产生的现金流量净额', '现金及现金等价物净增加额'
+  ]
+};
+
+// 报表类型名称映射
+const REPORT_TYPE_NAMES = {
+  balance_sheet: '资产负债表',
+  income_statement: '利润表',
+  cash_flow: '现金流量表'
+};
+
+// 提示词模板
+const PROMPT_TEMPLATES = [
+  {
+    id: 'default',
+    name: '通用模板',
+    isDefault: true,
+    prompt: `你是一个专业的财务报表分析师。请从以下财务报表图片中提取数据，严格遵循以下要求：
+
+1. **严格提取**：只提取图片中明确存在的数据，严禁编造或推测任何数据
+2. **双值提取**：必须同时提取"本期金额"和"上期金额"两列数据
+3. **字段命名**：根据字段的实际含义和位置判断其属于哪个标准字段
+4. **置信度评估**：根据以下标准评估每个字段的置信度：
+   - 95-100%：数据清晰可见，与标准字段名称完全匹配
+   - 80-94%：数据清晰可见，但名称略有差异（如"货币资金"与"库存现金"）
+   - 50-79%：数据较模糊，需要根据上下文推断
+   - 1-49%：数据非常模糊，勉强可辨认
+   - 0%：数据不存在或无法识别
+
+请以JSON格式返回结果，格式如下：
+{
+  "fields": [
+    {
+      "standardName": "标准字段名",
+      "extractedName": "实际提取的字段名",
+      "currentPeriod": "本期金额（数值或null）",
+      "previousPeriod": "上期金额（数值或null）",
+      "confidence": 置信度(0-100),
+      "note": "备注说明"
+    }
+  ]
+}
+
+注意：
+- 金额单位默认为"元"，如果是"万元"请在note中说明
+- 如果某个标准字段在报表中不存在，currentPeriod和previousPeriod应为null
+- 请尽可能多地识别和提取所有可见字段 /no_think`
+  },
+  {
+    id: 'simplified',
+    name: '简化模板',
+    isDefault: false,
+    prompt: `从财务报表中提取关键数据，返回JSON格式：
+{
+  "fields": [
+    {"standardName": "字段名", "currentPeriod": 数值或null, "previousPeriod": 数值或null, "confidence": 0-100}
+  ]
+}
+只提取数据，不编造。 /no_think`
+  }
+];
+
+// 映射提示词
+const MAPPING_PROMPT = `你是一个专业的财务报表映射专家。请根据以下提取的字段列表和标准字段列表，进行智能映射。
+
+提取的字段：
+{extractedFields}
+
+标准字段（{reportType}）：
+{standardFields}
+
+映射规则：
+1. 优先匹配名称完全相同的字段
+2. 其次匹配含义相同或相近的字段（如"货币资金"与"库存现金"）
+3. 无法匹配的字段标记为"未映射"
+4. 返回JSON格式：
+{
+  "mappings": [
+    {"extractedField": "提取字段名", "standardField": "标准字段名或null", "confidence": 0-100}
+  ]
+}
+
+注意：严禁编造映射关系，只能基于提供的字段列表进行匹配。 /no_think`;
+
+// ========== Financial Statement State ==========
+
+// ========== State ==========
+let currentVisitId = null;
+let currentReportContent = '';
+let uploadedFileContent = '';
+let uploadedFileName = '';
+
+// ========== DOM Elements ==========
+const navBar = document.getElementById('navBar');
+const navBack = document.getElementById('navBack');
+const navMenu = document.getElementById('navMenu');
+const navTitle = document.getElementById('navTitle');
+const navEdit = document.getElementById('navEdit');
+const navDownload = document.getElementById('navDownload');
+const navRefresh = document.getElementById('navRefresh');
+const navHome = document.getElementById('navHome');
+
+// ========== Utility Functions ==========
+function generateId() { return Date.now().toString(36) + Math.random().toString(36).substr(2, 5); }
+function nowStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0') + ' ' +
+    String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+
+function lsGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch(e) { return null; } }
+function lsSet(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+
+function initData() {
+  if (!lsGet(STORAGE_KEYS.VISIT_LIST)) lsSet(STORAGE_KEYS.VISIT_LIST, DEMO_VISITS);
+  if (!lsGet(STORAGE_KEYS.REPORTS)) {
+    const reports = {};
+    DEMO_VISITS.forEach(v => { if(v.reportContent) reports[v.id] = v.reportContent; });
+    lsSet(STORAGE_KEYS.REPORTS, reports);
+  }
+  if (!lsGet(STORAGE_KEYS.CREDIT_REPORTS)) lsSet(STORAGE_KEYS.CREDIT_REPORTS, []);
+  if (!lsGet(STORAGE_KEYS.MODEL_CONFIG)) {
+    lsSet(STORAGE_KEYS.MODEL_CONFIG, {
+      apiUrl: 'http://10.246.136.42:8000/v1/chat/completions',
+      model: 'Qwen3.5-35B-A3B',
+      apiKey: 'key',
+      enableThinking: true,
+      streamOutput: false,
+      promptTemplate: '请从银行的角度出发分析客户的短期（未来1-2年内）信贷风险。核心关注点是客户的短期获现能力。你需要全面分析（分析时仅在所提供的数据范围内进行，不要扩大发散范围），总结时：指出客户的风险和亮点，无需提供风险管理建议。\n\n输出格式要求：按照markdown格式输出，段落、关键点（亮点、风险）突出标识。\n按照章节进行输出：\n### 第一章：与我行业务情况\n  总结 + 分析内容\n### 第二章：公司基本信息\n  总结 + 分析内容\n### 第三章：企业关键人物\n  总结 + 分析内容\n### 第四章：司法信息（被执行+裁判文书）\n  总结 + 分析内容\n### 第五章：行业及主营产品分析\n  总结 + 分析内容\n以下是客户的信息：{用户上传的文件内容}'
+    });
+  }
+  if (!lsGet(STORAGE_KEYS.CHAT_HISTORY)) lsSet(STORAGE_KEYS.CHAT_HISTORY, []);
+}
+
+function getVisitList() { return lsGet(STORAGE_KEYS.VISIT_LIST) || []; }
+function saveVisitList(list) { lsSet(STORAGE_KEYS.VISIT_LIST, list); }
+function getReports() { return lsGet(STORAGE_KEYS.REPORTS) || {}; }
+function saveReport(id, content) {
+  const r = getReports(); r[id] = content; lsSet(STORAGE_KEYS.REPORTS, r);
+}
+function getModelConfig() { return lsGet(STORAGE_KEYS.MODEL_CONFIG) || {}; }
+function saveModelConfig(cfg) { lsSet(STORAGE_KEYS.MODEL_CONFIG, cfg); }
+
+// ========== Financial Statement State ==========
+let fsState = {
+  currentStep: 1,
+  maxStep: 1, // 查看模式下最大已查看步骤
+  isViewMode: false,
+  recordId: null,
+  reportType: 'balance_sheet',
+  selectedTemplate: PROMPT_TEMPLATES[0],
+  files: [], // {name, size, page, dataUrl, order}
+  sortMode: 'auto', // 'auto' | 'manual'
+  extractedData: [], // {fieldName, extractedName, currentPeriod, previousPeriod, confidence, note}
+  mappings: {}, // {extractedField: standardField}
+  selectedExtractedField: null
+};
+
+// ========== Financial Statement Functions ==========
+
+// 获取财报历史
+function getFsHistory() {
+  return lsGet(STORAGE_KEYS.FS_HISTORY) || [];
+}
+
+function saveFsHistory(history) {
+  lsSet(STORAGE_KEYS.FS_HISTORY, history);
+}
+
+function getFsHistoryRecord(id) {
+  const history = getFsHistory();
+  return history.find(h => h.id === id);
+}
+
+function createFsHistoryRecord() {
+  const record = {
+    id: generateId(),
+    time: nowStr(),
+    files: fsState.files.map(f => ({ name: f.name, size: f.size, page: f.page, order: f.order })),
+    reportType: fsState.reportType,
+    status: 'pending',
+    fieldCount: 0,
+    mappedCount: 0,
+    extractedData: null,
+    mappings: {},
+    rawResponse: ''
+  };
+  const history = getFsHistory();
+  history.unshift(record);
+  saveFsHistory(history);
+  return record;
+}
+
+function updateFsHistoryRecord(id, updates) {
+  const history = getFsHistory();
+  const idx = history.findIndex(h => h.id === id);
+  if (idx !== -1) {
+    Object.assign(history[idx], updates);
+    saveFsHistory(history);
+  }
+}
+
+function deleteFsHistoryRecord(id) {
+  let history = getFsHistory();
+  history = history.filter(h => h.id !== id);
+  saveFsHistory(history);
+}
+
+// 文件大小格式化
+function formatFileSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+// 提取文件名中的页码
+function extractPageNumber(filename) {
+  const patterns = [
+    /第(\d+)页/,
+    /_(\d+)/,
+    /\((\d+)\)/,
+    /p(\d+)/i,
+    /page(\d+)/i,
+    /(\d+)/
+  ];
+  for (const pattern of patterns) {
+    const match = filename.match(pattern);
+    if (match) return parseInt(match[1], 10);
+  }
+  return null;
+}
+
+// 智能排序文件
+function smartSortFiles(files) {
+  return files.sort((a, b) => {
+    if (a.page !== null && b.page !== null) {
+      return a.page - b.page;
+    }
+    if (a.page !== null) return -1;
+    if (b.page !== null) return 1;
+    return a.order - b.order;
+  });
+}
+
+// ========== Page Navigation ==========
+function showPage(pageId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById(pageId);
+  if (target) target.classList.add('active');
+
+  // Update nav
+  navBack.style.display = 'none';
+  navMenu.style.display = 'none';
+  navEdit.style.display = 'none';
+  navDownload.style.display = 'none';
+  navRefresh.style.display = 'none';
+  navHome.style.display = 'none';
+
+  // Update bottom nav
+  document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+
+  switch(pageId) {
+    case 'page-home':
+      navTitle.innerHTML = '<div class="nav-title-with-icon"><img src="./images/ai-avatar-v2.png" class="nav-title-icon" alt="">问鼎AI</div>';
+      navMenu.style.display = 'flex';
+      navBack.style.display = 'flex';
+      document.querySelector('[data-tab="chat"]').classList.add('active');
+      break;
+    case 'page-credit':
+      navTitle.textContent = '智能信贷助手';
+      navBack.style.display = 'flex';
+      navRefresh.style.display = 'flex';
+      document.querySelector('[data-tab="credit"]').classList.add('active');
+      renderCreditPage();
+      break;
+    case 'page-credit-list':
+      navTitle.textContent = '信贷报告列表';
+      navBack.style.display = 'flex';
+      renderCreditReportList();
+      break;
+    case 'page-visit':
+      navTitle.textContent = '拜访一页通';
+      navBack.style.display = 'flex';
+      navMenu.style.display = 'flex';
+      navRefresh.style.display = 'flex';
+      break;
+    case 'page-visit-list':
+      navTitle.textContent = '拜访一页通';
+      navBack.style.display = 'flex';
+      navMenu.style.display = 'flex';
+      navRefresh.style.display = 'flex';
+      renderVisitList();
+      break;
+    case 'page-visit-create':
+      navTitle.textContent = '创建拜访';
+      navBack.style.display = 'flex';
+      break;
+    case 'page-report-view':
+      navTitle.textContent = '拜访分析报告';
+      navBack.style.display = 'flex';
+      navEdit.style.display = 'flex';
+      navDownload.style.display = 'flex';
+      break;
+    case 'page-placeholder':
+      navTitle.textContent = '';
+      break;
+    case 'page-fs-workspace':
+      navTitle.textContent = '财报识别';
+      navBack.style.display = 'flex';
+      if (fsState.isViewMode) {
+        navHome.style.display = 'flex';
+      }
+      initFsWorkspace();
+      break;
+    case 'page-fs-history':
+      navTitle.textContent = '处理记录';
+      navBack.style.display = 'flex';
+      renderFsHistory();
+      break;
+  }
+
+  // Scroll to top
+  document.getElementById('contentArea').scrollTop = 0;
+}
+
+// ========== Bottom Nav ==========
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    const page = item.dataset.page;
+    const icon = item.dataset.icon;
+    if (page === 'page-placeholder') {
+      document.getElementById('placeholderIcon').textContent = icon;
+      showPage('page-placeholder');
+    } else {
+      showPage(page);
+    }
+  });
+});
+
+// ========== Nav Buttons ==========
+navBack.addEventListener('click', () => {
+  const activePage = document.querySelector('.page.active');
+  if (!activePage) return;
+  const id = activePage.id;
+  if (id === 'page-visit-create' || id === 'page-visit-list') showPage('page-visit');
+  else if (id === 'page-report-view') showPage('page-visit-list');
+  else if (id === 'page-credit-list') showPage('page-credit');
+  else if (id === 'page-fs-workspace' || id === 'page-fs-history') showPage('page-credit');
+  else showPage('page-home');
+});
+
+navHome.addEventListener('click', () => showPage('page-home'));
+navRefresh.addEventListener('click', () => renderVisitList());
+
+// Drawer
+const drawerOverlay = document.getElementById('drawerOverlay');
+navMenu.addEventListener('click', () => drawerOverlay.classList.add('show'));
+drawerOverlay.addEventListener('click', (e) => {
+  if (e.target === drawerOverlay) drawerOverlay.classList.remove('show');
+});
+function restoreChat(q) {
+  drawerOverlay.classList.remove('show');
+  handleQuestion(q);
+}
+
+// ========== Home Page ==========
+const chatArea = document.getElementById('chatArea');
+const searchInput = document.getElementById('searchInput');
+const sendBtn = document.getElementById('sendBtn');
+const suggestCards = document.getElementById('suggestCards');
+
+function addChatMsg(text, isUser) {
+  if (!chatArea.classList.contains('active')) {
+    chatArea.classList.add('active');
+    suggestCards.style.display = 'none';
+  }
+  const msg = document.createElement('div');
+  msg.className = 'chat-msg ' + (isUser ? 'user' : 'ai');
+  msg.innerHTML = text;
+  chatArea.appendChild(msg);
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+function showThinking() {
+  const msg = document.createElement('div');
+  msg.className = 'chat-msg ai thinking';
+  msg.textContent = '正在思考...';
+  msg.id = 'thinkingMsg';
+  chatArea.appendChild(msg);
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+function removeThinking() {
+  const t = document.getElementById('thinkingMsg');
+  if (t) t.remove();
+}
+
+function handleQuestion(q) {
+  addChatMsg(q, true);
+  searchInput.value = '';
+  showThinking();
+  setTimeout(() => {
+    removeThinking();
+    const resp = AI_RESPONSES[q] || `好的，关于"${q}"，我来为您详细解答...<br><br>这是一个很好的问题。根据中原银行的相关规定和实践经验，我建议您可以关注以下几个方面：<br><br>1. 深入了解客户需求和背景<br>2. 结合银行产品特点进行匹配<br>3. 注意风险控制和合规要求<br>4. 保持与客户的持续沟通<br><br>如需更详细的解答，欢迎继续提问。`;
+    addChatMsg(resp, false);
+    // Save chat
+    const history = lsGet(STORAGE_KEYS.CHAT_HISTORY) || [];
+    history.push({ q, a: resp, time: nowStr() });
+    lsSet(STORAGE_KEYS.CHAT_HISTORY, history);
+  }, 1500);
+}
+
+document.querySelectorAll('.suggest-card').forEach(card => {
+  card.addEventListener('click', () => handleQuestion(card.dataset.q));
+});
+
+sendBtn.addEventListener('click', () => {
+  const v = searchInput.value.trim();
+  if (v) handleQuestion(v);
+});
+
+searchInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const v = searchInput.value.trim();
+    if (v) handleQuestion(v);
+  }
+});
+
+// ========== Credit Page ==========
+function renderCreditPage() {
+  const list = getVisitList();
+  const area = document.getElementById('creditMainArea');
+  if (list.length === 0) {
+    area.innerHTML = `
+      <div class="credit-welcome">
+        <h3>欢迎使用<span style="color:var(--primary);">智能信贷助手</span></h3>
+        <p>运用大模型技术，5分钟生成高质量报告<br>财报、征信一键引入，报告填充率可达60%</p>
+        <img src="./images/ai-credit-hero.png" alt="AI" onerror="this.style.display='none'" style="width:220px;">
+        <p style="font-size:13px;color:var(--text-tertiary);margin-top:8px;">开始创建您的第一份尽调报告</p>
+      </div>`;
+  } else {
+    let html = '<h3 style="font-size:15px;font-weight:600;margin-bottom:10px;">最近报告</h3><div class="credit-list">';
+    list.slice(0, 3).forEach(item => {
+      const statusText = item.status === 'completed' ? '已完成' : item.status === 'generating' ? '生成中' : '失败';
+      html += `
+        <div class="credit-list-item" data-id="${item.id}">
+          <div class="cli-left">
+            <div class="cli-doc-icon">&#128196;</div>
+            <div class="cli-info">
+              <h4>${item.companyName}尽调报告</h4>
+              <div class="cli-meta">${item.createTime}</div>
+            </div>
+          </div>
+          <div class="cli-right">
+            ${item.status === 'completed' ? '<span class="cli-send-email">发送邮箱</span>' : '<span class="cli-status ' + item.status + '">' + statusText + '</span>'}
+            <button class="cli-more-btn" data-id="${item.id}" onclick="event.stopPropagation();showCreditDropdown('${item.id}')">&#183;&#183;&#183;</button>
+          </div>
+        </div>`;
+    });
+    html += '</div>';
+    if (list.length > 3) {
+      html += '<div style="text-align:center;margin-top:8px;"><span class="link-blue" id="viewAllReports">查看全部 &#x2192;</span></div>';
+    }
+    area.innerHTML = html;
+    // Bind events
+    area.querySelectorAll('.credit-list-item').forEach(el => {
+      el.addEventListener('click', () => {
+        currentVisitId = el.dataset.id;
+        showReportView(currentVisitId);
+      });
+    });
+    const viewAll = document.getElementById('viewAllReports');
+    if (viewAll) viewAll.addEventListener('click', () => showPage('page-credit-list'));
+  }
+}
+
+function renderCreditReportList() {
+  const list = getVisitList();
+  const container = document.getElementById('creditReportList');
+  if (list.length === 0) {
+    container.innerHTML = '<p style="text-align:center;color:var(--text-tertiary);padding:40px;">暂无报告</p>';
+    return;
+  }
+  let html = '';
+  list.forEach(item => {
+    html += `
+      <div class="credit-list-item" data-id="${item.id}">
+        <div class="cli-info">
+          <h4>${item.companyName}</h4>
+          <div class="cli-meta">${item.createTime} &middot; ${item.managerName}</div>
+        </div>
+        <span class="cli-status ${item.status}">${item.status === 'completed' ? '已完成' : item.status === 'generating' ? '生成中' : '失败'}</span>
+      </div>`;
+  });
+  container.innerHTML = html;
+  container.querySelectorAll('.credit-list-item').forEach(el => {
+    el.addEventListener('click', () => {
+      currentVisitId = el.dataset.id;
+      showReportView(currentVisitId);
+    });
+  });
+}
+
+document.getElementById('entryVisit').addEventListener('click', () => showPage('page-visit'));
+document.getElementById('entryAnalysis').addEventListener('click', () => showToast('流水分析功能开发中，敬请期待', 'info'));
+document.getElementById('entryFinance').addEventListener('click', () => {
+  showPage('page-fs-history');
+});
+document.getElementById('btnCreateReport').addEventListener('click', () => showPage('page-visit-create'));
+
+// ========== Visit Welcome Page ==========
+document.getElementById('btnCreateVisit').addEventListener('click', () => showPage('page-visit-create'));
+document.getElementById('linkVisitList').addEventListener('click', () => showPage('page-visit-list'));
+document.getElementById('btnCreateVisit2').addEventListener('click', () => showPage('page-visit-create'));
+
+const tooltipWrap = document.getElementById('tooltipWrap');
+document.getElementById('funcIntroLink').addEventListener('click', (e) => {
+  e.stopPropagation();
+  tooltipWrap.classList.toggle('show');
+});
+document.addEventListener('click', (e) => {
+  if (!tooltipWrap.contains(e.target)) tooltipWrap.classList.remove('show');
+});
+
+// ========== Visit List Page ==========
+function renderVisitList() {
+  const list = getVisitList();
+  const container = document.getElementById('visitCards');
+  if (list.length === 0) {
+    container.innerHTML = '<p style="text-align:center;color:var(--text-tertiary);padding:40px;">暂无拜访记录</p>';
+    return;
+  }
+  let html = '';
+  list.forEach(item => {
+    const statusText = item.status === 'completed' ? '报告已生成' : item.status === 'generating' ? '报告生成中' : '生成失败';
+    const statusClass = item.status;
+    html += `
+      <div class="visit-card" data-id="${item.id}">
+        <div class="visit-card-header">
+          <div class="vc-company">
+            <img src="./images/icon-company-v2.png" onerror="this.style.display='none'">
+            <span>${item.companyName}</span>
+          </div>
+          <button class="vc-more" data-id="${item.id}">&#x22EE;&#x22EE;&#x22EE;</button>
+          <div class="dropdown-menu" id="menu-${item.id}">
+            <button onclick="handleUploadReport('${item.id}')">&#128206; 上传拜访报告</button>
+            <button onclick="handleViewReport('${item.id}')">&#128221; 查看拜访报告</button>
+            <button class="delete" onclick="handleDeleteVisit('${item.id}')">&#128465; 删除记录</button>
+          </div>
+        </div>
+        <div class="vc-info">
+          <span>客户号: ${item.customerDate}</span>
+          <span>开户: ${item.firstAccountDate}</span>
+          <span>主办: ${item.managerName} (${item.managerCode})</span>
+        </div>
+        <div class="vc-bottom">
+          <span class="vc-time">${item.createTime}</span>
+          <div class="vc-actions">
+            <span class="status-tag ${statusClass}">${statusText}</span>
+            <button class="btn-sm" onclick="triggerUploadInvoice('${item.id}')">上传发票</button>
+          </div>
+        </div>
+      </div>`;
+  });
+  container.innerHTML = html;
+
+  // Bind more buttons
+  container.querySelectorAll('.vc-more').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.id;
+      document.querySelectorAll('.dropdown-menu').forEach(m => { if(m.id !== 'menu-'+id) m.classList.remove('show'); });
+      document.getElementById('menu-'+id).classList.toggle('show');
+    });
+  });
+
+  // Click company name
+  container.querySelectorAll('.vc-company').forEach(el => {
+    el.addEventListener('click', () => {
+      const card = el.closest('.visit-card');
+      handleViewReport(card.dataset.id);
+    });
+  });
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.classList.contains('vc-more')) {
+    document.querySelectorAll('.dropdown-menu').forEach(m => m.classList.remove('show'));
+  }
+});
+
+function handleUploadReport(id) {
+  currentVisitId = id;
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.md,.txt,.json,.jsonl';
+  input.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const content = ev.target.result;
+      saveReport(id, content);
+      // Update visit
+      const list = getVisitList();
+      const idx = list.findIndex(v => v.id === id);
+      if (idx !== -1) {
+        list[idx].hasReport = true;
+        list[idx].status = 'completed';
+        list[idx].reportContent = content;
+        saveVisitList(list);
+      }
+      showToast('报告上传成功', 'success');
+      renderVisitList();
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+function handleViewReport(id) {
+  currentVisitId = id;
+  showReportView(id);
+}
+
+function handleDeleteVisit(id) {
+  if (!confirm('确定要删除该拜访记录吗？')) return;
+  let list = getVisitList();
+  list = list.filter(v => v.id !== id);
+  saveVisitList(list);
+  // Also delete report
+  const reports = getReports();
+  delete reports[id];
+  lsSet(STORAGE_KEYS.REPORTS, reports);
+  renderVisitList();
+  showToast('拜访记录已删除', 'info');
+}
+
+function triggerUploadInvoice(id) {
+  currentVisitId = id;
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,.jsonl,.txt,.md,.xls,.xlsx,.csv';
+  input.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const list = getVisitList();
+      const idx = list.findIndex(v => v.id === id);
+      if (idx !== -1) {
+        list[idx].fileContent = ev.target.result;
+        list[idx].fileName = file.name;
+        saveVisitList(list);
+        // Simulate analysis
+        list[idx].status = 'generating';
+        saveVisitList(list);
+        renderVisitList();
+        setTimeout(() => {
+          const list2 = getVisitList();
+          const idx2 = list2.findIndex(v => v.id === id);
+          if (idx2 !== -1) {
+            list2[idx2].status = 'completed';
+            list2[idx2].hasReport = true;
+            const report = generateSimulatedReport(list2[idx2]);
+            list2[idx2].reportContent = report;
+            saveReport(id, report);
+            saveVisitList(list2);
+            renderVisitList();
+          }
+        }, 2000);
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+function generateSimulatedReport(visit) {
+  return `# ${visit.companyName}拜访分析报告
+
+## 一、企业基本信息
+
+| 项目 | 内容 |
+|------|------|
+| 企业名称 | ${visit.companyName} |
+| 客户号日期 | ${visit.customerDate} |
+| 首次开户日期 | ${visit.firstAccountDate} |
+| 信贷主办 | ${visit.managerName}（${visit.managerCode}） |
+
+## 二、发票数据分析
+
+基于上传的发票数据，AI助手进行了智能分析：
+
+### 营收情况
+- 近12个月累计开票金额：约3,500万元
+- 月均开票金额：约290万元
+- 开票频率：正常，平均每月15-20张
+
+### 客户集中度
+- 前五大客户占比：约65%
+- 客户分散度：中等
+
+### 行业分布
+- 主要下游行业：制造业、建筑业
+- 业务稳定性：良好
+
+## 三、综合评估
+
+| 评估维度 | 评分 | 说明 |
+|---------|------|------|
+| 经营稳定性 | 良好 | 开票记录连续，无异常波动 |
+| 成长性 | 良好 | 营收同比增长15% |
+| 客户质量 | 一般 | 集中度略高 |
+
+## 四、授信建议
+
+建议给予<strong>300-500万元</strong>综合授信额度，期限1年，可采用信用或应收账款质押方式。`;
+}
+
+// ========== Create Visit Form ==========
+const uploadBtn = document.getElementById('uploadBtn');
+const fileInput = document.getElementById('fileInput');
+const fileName = document.getElementById('fileName');
+const configBtn = document.getElementById('configBtn');
+const configModal = document.getElementById('configModal');
+const btnGenerateReport = document.getElementById('btnGenerateReport');
+
+uploadBtn.addEventListener('click', () => fileInput.click());
+
+fileInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    uploadedFileContent = ev.target.result;
+    uploadedFileName = file.name;
+    fileName.textContent = '已选择：' + file.name;
+  };
+  reader.readAsText(file);
+});
+
+configBtn.addEventListener('click', () => {
+  const cfg = getModelConfig();
+  document.getElementById('cfgApiUrl').value = cfg.apiUrl || '';
+  document.getElementById('cfgModel').value = cfg.model || '';
+  document.getElementById('cfgApiKey').value = cfg.apiKey || '';
+  document.getElementById('cfgEnableThinking').checked = cfg.enableThinking !== false;
+  document.getElementById('cfgStreamOutput').checked = cfg.streamOutput === true;
+  document.getElementById('cfgPromptTemplate').value = cfg.promptTemplate || '';
+  configModal.classList.add('show');
+});
+
+document.getElementById('cfgCancel').addEventListener('click', () => configModal.classList.remove('show'));
+document.getElementById('cfgSave').addEventListener('click', () => {
+  saveModelConfig({
+    apiUrl: document.getElementById('cfgApiUrl').value,
+    model: document.getElementById('cfgModel').value,
+    apiKey: document.getElementById('cfgApiKey').value,
+    enableThinking: document.getElementById('cfgEnableThinking').checked,
+    streamOutput: document.getElementById('cfgStreamOutput').checked,
+    promptTemplate: document.getElementById('cfgPromptTemplate').value
+  });
+  configModal.classList.remove('show');
+  showToast('配置已保存', 'success');
+});
+
+configModal.addEventListener('click', (e) => {
+  if (e.target === configModal) configModal.classList.remove('show');
+});
+
+btnGenerateReport.addEventListener('click', () => {
+  if (btnGenerateReport.classList.contains('btn-loading')) return;
+  const company = document.getElementById('vcCompany').value.trim();
+  const custDate = document.getElementById('vcCustDate').value;
+  const firstDate = document.getElementById('vcFirstDate').value;
+  const mgrName = document.getElementById('vcManagerName').value.trim();
+  const mgrCode = document.getElementById('vcManagerCode').value.trim();
+
+  if (!company) { showToast('请输入公司名称', 'error'); return; }
+
+  btnGenerateReport.classList.add('btn-loading');
+  const originalBtnText = btnGenerateReport.textContent;
+  btnGenerateReport.textContent = '生成中...';
+
+  const visit = {
+    id: generateId(),
+    companyName: company,
+    customerDate: custDate || '-',
+    firstAccountDate: firstDate || '-',
+    managerName: mgrName || '-',
+    managerCode: mgrCode || '-',
+    fileContent: uploadedFileContent,
+    fileName: uploadedFileName,
+    status: uploadedFileContent ? 'generating' : 'completed',
+    hasReport: true,
+    createTime: nowStr(),
+    reportContent: ''
+  };
+
+  // Generate report
+  const report = uploadedFileContent
+    ? generateSimulatedReport(visit)
+    : `# ${company}拜访基础报告
+
+## 一、企业基本信息
+
+| 项目 | 内容 |
+|------|------|
+| 企业名称 | ${company} |
+| 客户号日期 | ${visit.customerDate} |
+| 首次开户日期 | ${visit.firstAccountDate} |
+| 信贷主办 | ${mgrName}（${mgrCode}） |
+
+## 二、说明
+
+本次为<b>基础报告</b>，尚未上传发票数据。
+
+建议后续补充上传客户发票文件，以便AI进行深度分析，包括：
+
+- 营收规模评估
+- 客户集中度分析
+- 行业分布研判
+- 授信额度建议
+
+点击"上传发票"按钮即可补充数据。`;
+
+  visit.reportContent = report;
+  saveReport(visit.id, report);
+
+  const list = getVisitList();
+  list.unshift(visit);
+  saveVisitList(list);
+
+  // Reset form
+  document.getElementById('vcCompany').value = '';
+  document.getElementById('vcCustDate').value = '';
+  document.getElementById('vcFirstDate').value = '';
+  document.getElementById('vcManagerName').value = '';
+  document.getElementById('vcManagerCode').value = '';
+  uploadedFileContent = '';
+  uploadedFileName = '';
+  fileName.textContent = '';
+
+  if (uploadedFileContent) {
+    setTimeout(() => {
+      const list2 = getVisitList();
+      const idx = list2.findIndex(v => v.id === visit.id);
+      if (idx !== -1) {
+        list2[idx].status = 'completed';
+        saveVisitList(list2);
+      }
+    }, 2000);
+  }
+
+  showPage('page-visit-list');
+
+  // Reset button state
+  setTimeout(() => {
+    btnGenerateReport.classList.remove('btn-loading');
+    btnGenerateReport.textContent = originalBtnText;
+  }, 400);
+});
+
+// ========== Report View Page ==========
+const reportBody = document.getElementById('reportBody');
+const editTextarea = document.getElementById('editTextarea');
+const btnSaveReport = document.getElementById('btnSaveReport');
+let isEditMode = false;
+
+function showReportView(visitId) {
+  currentVisitId = visitId;
+  const list = getVisitList();
+  const visit = list.find(v => v.id === visitId);
+  if (!visit) { showToast('记录不存在', 'error'); return; }
+
+  const content = visit.reportContent || getReports()[visitId] || '<p style="color:var(--text-tertiary)">暂无报告内容</p>';
+  currentReportContent = content;
+
+  isEditMode = false;
+  editTextarea.classList.add('hidden');
+  btnSaveReport.classList.add('hidden');
+  reportBody.classList.remove('hidden');
+
+  reportBody.innerHTML = typeof marked !== 'undefined' ? marked.parse(content) : content;
+  showPage('page-report-view');
+}
+
+navEdit.addEventListener('click', () => {
+  isEditMode = !isEditMode;
+  if (isEditMode) {
+    editTextarea.value = currentReportContent;
+    editTextarea.classList.remove('hidden');
+    btnSaveReport.classList.remove('hidden');
+    reportBody.classList.add('hidden');
+    navEdit.innerHTML = '&#x1F440;'; // eye
+  } else {
+    editTextarea.classList.add('hidden');
+    btnSaveReport.classList.add('hidden');
+    reportBody.classList.remove('hidden');
+    navEdit.innerHTML = '&#x270F;'; // edit
+  }
+});
+
+btnSaveReport.addEventListener('click', () => {
+  currentReportContent = editTextarea.value;
+  saveReport(currentVisitId, currentReportContent);
+  // Update visit list
+  const list = getVisitList();
+  const idx = list.findIndex(v => v.id === currentVisitId);
+  if (idx !== -1) {
+    list[idx].reportContent = currentReportContent;
+    saveVisitList(list);
+  }
+  reportBody.innerHTML = typeof marked !== 'undefined' ? marked.parse(currentReportContent) : currentReportContent;
+  editTextarea.classList.add('hidden');
+  btnSaveReport.classList.add('hidden');
+  reportBody.classList.remove('hidden');
+  isEditMode = false;
+  navEdit.innerHTML = '&#x270F;';
+  showToast('保存成功', 'success');
+});
+
+// Download
+const downloadModal = document.getElementById('downloadModal');
+navDownload.addEventListener('click', () => downloadModal.classList.add('show'));
+document.getElementById('dlCancel').addEventListener('click', () => downloadModal.classList.remove('show'));
+downloadModal.addEventListener('click', (e) => { if(e.target===downloadModal) downloadModal.classList.remove('show'); });
+
+function doDownload(ext, mime) {
+  const blob = new Blob([currentReportContent], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const visit = getVisitList().find(v => v.id === currentVisitId);
+  a.download = (visit ? visit.companyName : 'report') + '.' + ext;
+  a.click();
+  URL.revokeObjectURL(url);
+  downloadModal.classList.remove('show');
+}
+
+document.getElementById('dlMd').addEventListener('click', () => doDownload('md', 'text/markdown'));
+document.getElementById('dlTxt').addEventListener('click', () => doDownload('txt', 'text/plain'));
+document.getElementById('dlJson').addEventListener('click', () => {
+  const data = { visitId: currentVisitId, content: currentReportContent, exportTime: nowStr() };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const visit = getVisitList().find(v => v.id === currentVisitId);
+  a.download = (visit ? visit.companyName : 'report') + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  downloadModal.classList.remove('show');
+});
+
+// ========== Clock ==========
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  document.getElementById('statusTime').textContent = h + ':' + m;
+}
+setInterval(updateClock, 30000);
+updateClock();
+
+// ========== Credit Report Dropdown ==========
+function showCreditDropdown(id) {
+  const existing = document.getElementById('credit-dropdown-' + id);
+  if (existing) { existing.remove(); return; }
+  // Remove any existing dropdowns
+  document.querySelectorAll('.credit-dropdown-menu').forEach(m => m.remove());
+  const item = getVisitList().find(v => v.id === id);
+  if (!item) return;
+  const dropdown = document.createElement('div');
+  dropdown.className = 'credit-dropdown-menu';
+  dropdown.id = 'credit-dropdown-' + id;
+  dropdown.innerHTML = `
+    <button onclick="handleViewReport('${id}')">&#128221; 查看拜访报告</button>
+    <button onclick="handleUploadReport('${id}')">&#128206; 上传拜访报告</button>
+    <button class="delete" onclick="handleDeleteVisit('${id}')">&#128465; 删除记录</button>
+  `;
+  document.body.appendChild(dropdown);
+  // Position near the button
+  const btn = document.querySelector('.cli-more-btn[data-id="' + id + '"]');
+  if (btn) {
+    const rect = btn.getBoundingClientRect();
+    dropdown.style.position = 'fixed';
+    dropdown.style.top = (rect.bottom + 4) + 'px';
+    dropdown.style.right = (window.innerWidth - rect.right) + 'px';
+    dropdown.style.zIndex = '400';
+  }
+  // Close on outside click
+  setTimeout(() => {
+    document.addEventListener('click', function closeMenu(e) {
+      if (!dropdown.contains(e.target) && (!e.target.classList || !e.target.classList.contains('cli-more-btn'))) {
+        dropdown.remove();
+        document.removeEventListener('click', closeMenu);
+      }
+    });
+  }, 10);
+}
+
+// ========== Toast Notification System ==========
+const toastContainer = document.createElement('div');
+toastContainer.className = 'toast-container';
+document.body.appendChild(toastContainer);
+
+function showToast(message, type) {
+  type = type || 'info';
+  const toast = document.createElement('div');
+  toast.className = 'toast toast-' + type;
+  const icons = {
+    success: '&#10003;',
+    error: '&#10007;',
+    info: '&#9432;'
+  };
+  toast.innerHTML = '<span>' + (icons[type] || icons.info) + '</span> ' + message;
+  toastContainer.appendChild(toast);
+  setTimeout(() => {
+    toast.classList.add('toast-out');
+    setTimeout(() => toast.remove(), 250);
+  }, 2500);
+}
+
+// ========== Button Ripple Effect ==========
+function addRipple(e) {
+  const btn = e.currentTarget;
+  const ripple = document.createElement('span');
+  ripple.className = 'ripple';
+  const rect = btn.getBoundingClientRect();
+  ripple.style.left = (e.clientX - rect.left) + 'px';
+  ripple.style.top = (e.clientY - rect.top) + 'px';
+  btn.appendChild(ripple);
+  setTimeout(() => ripple.remove(), 600);
+}
+
+// Attach ripple to all primary buttons
+document.querySelectorAll('.btn-primary').forEach(btn => {
+  btn.addEventListener('click', addRipple);
+});
+
+// ========== Smooth Page Transition ==========
+const originalShowPage = showPage;
+showPage = function(pageId) {
+  const contentArea = document.getElementById('contentArea');
+  contentArea.style.opacity = '0';
+  contentArea.style.transform = 'translateY(8px)';
+  contentArea.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+  setTimeout(() => {
+    originalShowPage(pageId);
+    contentArea.style.opacity = '1';
+    contentArea.style.transform = 'translateY(0)';
+  }, 180);
+};
+
+// ========== Init ==========
+initData();
+showPage('page-home');
+
+/* ============================================
+   Financial Statement Workspace Functions
+   ============================================ */
+
+// 初始化财报工作台
+function initFsWorkspace() {
+  if (fsState.isViewMode && fsState.recordId) {
+    // 查看模式：加载历史记录
+    const record = getFsHistoryRecord(fsState.recordId);
+    if (record) {
+      fsState.reportType = record.reportType;
+      fsState.extractedData = record.extractedData || [];
+      fsState.mappings = record.mappings || {};
+      fsState.files = record.files || [];
+      
+      // 根据记录状态确定当前步骤和最大可查看步骤
+      if (record.status === 'completed') {
+        fsState.currentStep = 4;
+        fsState.maxStep = 4;
+      } else if (record.mappings && Object.keys(record.mappings).length > 0) {
+        fsState.currentStep = 3;
+        fsState.maxStep = 3;
+      } else if (record.extractedData && record.extractedData.length > 0) {
+        fsState.currentStep = 2;
+        fsState.maxStep = 2;
+      } else {
+        fsState.currentStep = 1;
+        fsState.maxStep = 1;
+      }
+      
+      document.getElementById('fsViewModeBadge').style.display = 'inline-flex';
+      renderFsViewMode();
+    }
+  } else {
+    // 新建模式：重置状态
+    resetFsState();
+    document.getElementById('fsViewModeBadge').style.display = 'none';
+  }
+  
+  renderStepIndicator();
+  renderStepContent();
+  renderTemplateList();
+  updatePrimaryButton();
+  renderFileList();
+  updateTypeSelector();
+}
+
+function resetFsState() {
+  fsState.currentStep = 1;
+  fsState.maxStep = 1;
+  fsState.files = [];
+  fsState.sortMode = 'auto';
+  fsState.extractedData = [];
+  fsState.mappings = {};
+  fsState.selectedExtractedField = null;
+  fsState.reportType = 'balance_sheet';
+}
+
+// 更新报表类型选择器
+function updateTypeSelector() {
+  document.querySelectorAll('.fs-type-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.type === fsState.reportType);
+  });
+}
+
+// 渲染步骤指示器
+function renderStepIndicator() {
+  const indicator = document.getElementById('fsStepIndicator');
+  const steps = indicator.querySelectorAll('.fs-step-item');
+  steps.forEach((step, idx) => {
+    const stepNum = idx + 1;
+    step.classList.remove('active', 'completed', 'viewing');
+    if (fsState.isViewMode) {
+      if (stepNum < fsState.currentStep) step.classList.add('completed');
+      else if (stepNum === fsState.currentStep) step.classList.add('viewing');
+    } else {
+      if (stepNum < fsState.currentStep) step.classList.add('completed');
+      else if (stepNum === fsState.currentStep) step.classList.add('active');
+    }
+  });
+  
+  // 点击已完成步骤回看（查看模式下可在已查看步骤间自由切换）
+  steps.forEach((step, idx) => {
+    const stepNum = idx + 1;
+    const canClick = fsState.isViewMode 
+      ? (stepNum <= fsState.maxStep && fsState.extractedData.length > 0)
+      : (stepNum < fsState.currentStep && fsState.extractedData.length > 0);
+    step.style.cursor = canClick ? 'pointer' : 'default';
+    step.onclick = () => {
+      if (canClick) {
+        fsState.currentStep = stepNum;
+        renderStepIndicator();
+        renderStepContent();
+        updatePrimaryButton();
+      }
+    };
+  });
+}
+
+// 渲染步骤内容
+function renderStepContent() {
+  ['fsStep1', 'fsStep2', 'fsStep3', 'fsStep4'].forEach((id, idx) => {
+    const el = document.getElementById(id);
+    el.style.display = idx + 1 === fsState.currentStep ? 'block' : 'none';
+  });
+  
+  if (fsState.currentStep === 2) renderExtractResult();
+  if (fsState.currentStep === 3) renderMapStep();
+  if (fsState.currentStep === 4) renderExportStep();
+}
+
+// 渲染模板列表
+function renderTemplateList() {
+  const container = document.getElementById('fsTemplateList');
+  container.innerHTML = PROMPT_TEMPLATES.map(t => `
+    <div class="fs-template-tag ${t.id === fsState.selectedTemplate.id ? 'active' : ''}" data-id="${t.id}">
+      ${t.isDefault ? '<span class="fs-star">★</span>' : ''}
+      ${t.name}
+    </div>
+  `).join('');
+  
+  container.querySelectorAll('.fs-template-tag').forEach(tag => {
+    tag.onclick = () => {
+      const id = tag.dataset.id;
+      fsState.selectedTemplate = PROMPT_TEMPLATES.find(t => t.id === id);
+      container.querySelectorAll('.fs-template-tag').forEach(t => t.classList.remove('active'));
+      tag.classList.add('active');
+    };
+  });
+}
+
+// 渲染文件列表
+function renderFileList() {
+  const container = document.getElementById('fsFileList');
+  if (fsState.files.length === 0) {
+    container.innerHTML = '';
+    return;
+  }
+  
+  const sortedFiles = fsState.sortMode === 'auto' ? smartSortFiles([...fsState.files]) : [...fsState.files];
+  
+  container.innerHTML = sortedFiles.map((file, idx) => `
+    <div class="fs-file-item" data-index="${fsState.files.indexOf(file)}">
+      <div class="fs-file-icon">&#128196;</div>
+      <div class="fs-file-info">
+        <div class="fs-file-name">${file.name}</div>
+        <div class="fs-file-meta">
+          ${file.page !== null ? `<span style="color:var(--primary);">第${file.page}页</span> · ` : ''}
+          ${formatFileSize(file.size)}
+        </div>
+      </div>
+      <div class="fs-file-actions">
+        <button class="fs-file-action-btn move-up" ${idx === 0 ? 'disabled' : ''}>&#9650;</button>
+        <button class="fs-file-action-btn move-down" ${idx === sortedFiles.length - 1 ? 'disabled' : ''}>&#9660;</button>
+        <button class="fs-file-action-btn delete">&#10005;</button>
+      </div>
+    </div>
+  `).join('');
+  
+  // 绑定事件
+  container.querySelectorAll('.fs-file-item').forEach(item => {
+    const index = parseInt(item.dataset.index);
+    const file = fsState.files[index];
+    
+    item.querySelector('.move-up')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fsState.sortMode = 'manual';
+      const sortedFiles = smartSortFiles([...fsState.files]);
+      const currentIdx = sortedFiles.indexOf(file);
+      if (currentIdx > 0) {
+        const prevFile = sortedFiles[currentIdx - 1];
+        const i1 = fsState.files.indexOf(file);
+        const i2 = fsState.files.indexOf(prevFile);
+        [fsState.files[i1], fsState.files[i2]] = [fsState.files[i2], fsState.files[i1]];
+        renderFileList();
+      }
+    });
+    
+    item.querySelector('.move-down')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fsState.sortMode = 'manual';
+      const sortedFiles = smartSortFiles([...fsState.files]);
+      const currentIdx = sortedFiles.indexOf(file);
+      if (currentIdx < sortedFiles.length - 1) {
+        const nextFile = sortedFiles[currentIdx + 1];
+        const i1 = fsState.files.indexOf(file);
+        const i2 = fsState.files.indexOf(nextFile);
+        [fsState.files[i1], fsState.files[i2]] = [fsState.files[i2], fsState.files[i1]];
+        renderFileList();
+      }
+    });
+    
+    item.querySelector('.delete')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fsState.files.splice(index, 1);
+      renderFileList();
+      updatePrimaryButton();
+    });
+  });
+  
+  // 一键恢复自动排序
+  if (fsState.files.length > 1 && fsState.sortMode === 'manual') {
+    container.insertAdjacentHTML('beforeend', `
+      <div style="text-align:center;margin-top:8px;">
+        <button class="btn-sm" id="fsRestoreSort">&#8634; 恢复自动排序</button>
+      </div>
+    `);
+    document.getElementById('fsRestoreSort').addEventListener('click', () => {
+      fsState.sortMode = 'auto';
+      renderFileList();
+    });
+  }
+}
+
+// 上传区域事件
+const fsUploadZone = document.getElementById('fsUploadZone');
+const fsFileInput = document.getElementById('fsFileInput');
+
+fsUploadZone.addEventListener('click', () => fsFileInput.click());
+
+fsUploadZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  fsUploadZone.classList.add('dragover');
+});
+
+fsUploadZone.addEventListener('dragleave', () => {
+  fsUploadZone.classList.remove('dragover');
+});
+
+fsUploadZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  fsUploadZone.classList.remove('dragover');
+  handleFsFiles(e.dataTransfer.files);
+});
+
+fsFileInput.addEventListener('change', (e) => {
+  handleFsFiles(e.target.files);
+});
+
+function handleFsFiles(filesList) {
+  const files = Array.from(filesList);
+  files.forEach((file, idx) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      fsState.files.push({
+        name: file.name,
+        size: file.size,
+        page: extractPageNumber(file.name),
+        dataUrl: e.target.result,
+        order: fsState.files.length + idx
+      });
+      if (idx === files.length - 1) {
+        renderFileList();
+        updatePrimaryButton();
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// 报表类型选择
+document.querySelectorAll('.fs-type-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.fs-type-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    fsState.reportType = btn.dataset.type;
+  });
+});
+
+// 更新主按钮文案
+function updatePrimaryButton() {
+  const btn = document.getElementById('fsPrimaryBtn');
+  const step = fsState.currentStep;
+  
+  if (fsState.isViewMode) {
+    btn.textContent = '返回记录列表';
+    return;
+  }
+  
+  switch (step) {
+    case 1:
+      if (fsState.files.length === 0) {
+        btn.textContent = '请先上传报表';
+        btn.disabled = true;
+      } else if (fsState.files.length === 1) {
+        btn.textContent = '上传并开始处理';
+        btn.disabled = false;
+      } else {
+        btn.textContent = `上传并拼接 ${fsState.files.length} 张图片`;
+        btn.disabled = false;
+      }
+      break;
+    case 2:
+      btn.textContent = '确认提取结果';
+      btn.disabled = false;
+      break;
+    case 3:
+      btn.textContent = '确认映射结果';
+      btn.disabled = false;
+      break;
+    case 4:
+      btn.textContent = '完成';
+      btn.disabled = false;
+      break;
+  }
+}
+
+// 主按钮点击处理
+document.getElementById('fsPrimaryBtn').addEventListener('click', handleFsPrimaryAction);
+
+async function handleFsPrimaryAction() {
+  if (fsState.isViewMode) {
+    showPage('page-fs-history');
+    return;
+  }
+  
+  switch (fsState.currentStep) {
+    case 1:
+      await handleFsUpload();
+      break;
+    case 2:
+      handleFsConfirmExtract();
+      break;
+    case 3:
+      handleFsConfirmMap();
+      break;
+    case 4:
+      handleFsComplete();
+      break;
+  }
+}
+
+async function handleFsUpload() {
+  const btn = document.getElementById('fsPrimaryBtn');
+  btn.classList.add('btn-loading');
+  btn.textContent = '识别中...';
+  
+  try {
+    // 创建历史记录
+    const record = createFsHistoryRecord();
+    fsState.recordId = record.id;
+    
+    // 模拟AI识别过程
+    await simulateFsExtract();
+    
+    updateFsHistoryRecord(fsState.recordId, {
+      status: 'extracted',
+      extractedData: fsState.extractedData
+    });
+    
+    fsState.currentStep = 2;
+    renderStepIndicator();
+    renderStepContent();
+    updatePrimaryButton();
+    showToast('识别完成', 'success');
+  } catch (error) {
+    showToast('识别失败：' + error.message, 'error');
+    updateFsHistoryRecord(fsState.recordId, { status: 'failed' });
+  } finally {
+    btn.classList.remove('btn-loading');
+    updatePrimaryButton();
+  }
+}
+
+// 模拟AI提取
+async function simulateFsExtract() {
+  // 模拟API调用延迟
+  await new Promise(resolve => setTimeout(resolve, 2000));
+  
+  // 获取对应报表类型的标准字段
+  const standardFields = STANDARD_FIELDS[fsState.reportType];
+  
+  // 生成仿真数据
+  fsState.extractedData = standardFields.map(name => {
+    const confidence = Math.random() > 0.3 ? Math.floor(Math.random() * 30) + 70 : Math.floor(Math.random() * 50);
+    const hasValue = Math.random() > 0.2;
+    
+    return {
+      fieldName: name,
+      extractedName: name,
+      currentPeriod: hasValue ? Math.floor(Math.random() * 10000000) : null,
+      previousPeriod: hasValue ? Math.floor(Math.random() * 8000000) : null,
+      confidence: confidence,
+      note: confidence < 80 ? '名称略有差异' : ''
+    };
+  });
+}
+
+// 渲染提取结果
+function renderExtractResult() {
+  const tbody = document.getElementById('fsExtractBody');
+  
+  if (fsState.extractedData.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-tertiary);padding:40px;">暂无提取数据</td></tr>';
+    return;
+  }
+  
+  tbody.innerHTML = fsState.extractedData.map((field, idx) => {
+    const confClass = field.confidence >= 95 ? 'high' : field.confidence >= 80 ? 'high' : field.confidence >= 50 ? 'medium' : field.confidence > 0 ? 'low' : 'none';
+    const confText = field.confidence === 0 ? '未找到' : field.confidence + '%';
+    
+    return `
+      <tr data-idx="${idx}">
+        <td>
+          <div class="fs-extract-field">
+            <span class="fs-extract-field-name" title="${field.extractedName}">${field.extractedName}</span>
+          </div>
+        </td>
+        <td class="fs-extract-value ${field.currentPeriod === null ? 'empty' : ''}">${field.currentPeriod !== null ? field.currentPeriod.toLocaleString() : '—'}</td>
+        <td class="fs-extract-value ${field.previousPeriod === null ? 'empty' : ''}">${field.previousPeriod !== null ? field.previousPeriod.toLocaleString() : '—'}</td>
+        <td><span class="fs-confidence-badge ${confClass}">${confText}</span></td>
+      </tr>
+    `;
+  }).join('');
+  
+  // 绑定行点击编辑
+  tbody.querySelectorAll('tr').forEach(row => {
+    row.style.cursor = 'pointer';
+    row.addEventListener('click', () => {
+      const idx = parseInt(row.dataset.idx);
+      const field = fsState.extractedData[idx];
+      const newName = prompt('修改字段名称：', field.extractedName);
+      if (newName !== null) {
+        field.extractedName = newName;
+        renderExtractResult();
+      }
+    });
+  });
+}
+
+// 查看原始响应
+document.getElementById('fsToggleRaw').addEventListener('click', () => {
+  const el = document.getElementById('fsRawResponse');
+  const btn = document.getElementById('fsToggleRaw');
+  if (el.style.display === 'none') {
+    el.style.display = 'block';
+    el.textContent = JSON.stringify({ fields: fsState.extractedData }, null, 2);
+    btn.innerHTML = '<span>&#9650;</span> 收起原始响应';
+  } else {
+    el.style.display = 'none';
+    btn.innerHTML = '<span>&#9660;</span> 查看原始响应';
+  }
+});
+
+function handleFsConfirmExtract() {
+  updateFsHistoryRecord(fsState.recordId, { status: 'mapping' });
+  fsState.currentStep = 3;
+  renderStepIndicator();
+  renderStepContent();
+  updatePrimaryButton();
+}
+
+// ========== Map Step ==========
+function renderMapStep() {
+  const hintText = document.getElementById('fsMapHintText');
+  hintText.textContent = `当前报表类型：${REPORT_TYPE_NAMES[fsState.reportType]}，标准字段 ${STANDARD_FIELDS[fsState.reportType].length} 个`;
+  
+  const standardFields = STANDARD_FIELDS[fsState.reportType];
+  
+  // 渲染已映射数量
+  const mappedCount = Object.keys(fsState.mappings).length;
+  document.getElementById('fsMappedCount').textContent = mappedCount;
+  document.getElementById('fsTotalFields').textContent = fsState.extractedData.length;
+  
+  // 渲染提取字段列表
+  const extractContainer = document.getElementById('fsExtractFields');
+  extractContainer.innerHTML = fsState.extractedData.map((field, idx) => {
+    const isMapped = Object.values(fsState.mappings).includes(field.fieldName);
+    const isSelected = fsState.selectedExtractedField === idx;
+    return `
+      <div class="fs-map-field ${isMapped ? 'mapped' : ''} ${isSelected ? 'selected' : ''}" data-idx="${idx}">
+        <span>${field.extractedName}</span>
+        ${isMapped ? `<span class="fs-map-target">&#10004; ${fsState.mappings[field.extractedName] || field.fieldName}</span>` : ''}
+      </div>
+    `;
+  }).join('');
+  
+  // 绑定提取字段点击
+  extractContainer.querySelectorAll('.fs-map-field').forEach(el => {
+    el.addEventListener('click', () => {
+      const idx = parseInt(el.dataset.idx);
+      fsState.selectedExtractedField = fsState.selectedExtractedField === idx ? null : idx;
+      renderMapStep();
+    });
+  });
+  
+  // 渲染标准字段列表
+  const standardContainer = document.getElementById('fsStandardFields');
+  standardContainer.innerHTML = standardFields.map(name => {
+    const isUsed = Object.values(fsState.mappings).includes(name);
+    const isSelecting = fsState.selectedExtractedField !== null && !isUsed;
+    return `
+      <div class="fs-map-field ${isUsed ? 'mapped' : ''}" data-name="${name}" style="${isSelecting ? '' : 'opacity:0.5'}">
+        <span>${name}</span>
+        ${isUsed ? '<span class="fs-map-target">&#10004;</span>' : ''}
+      </div>
+    `;
+  }).join('');
+  
+  // 绑定标准字段点击
+  standardContainer.querySelectorAll('.fs-map-field').forEach(el => {
+    el.addEventListener('click', () => {
+      if (fsState.selectedExtractedField === null) return;
+      const name = el.dataset.name;
+      const field = fsState.extractedData[fsState.selectedExtractedField];
+      
+      // 移除该标准字段的旧映射
+      for (const key in fsState.mappings) {
+        if (fsState.mappings[key] === name) {
+          delete fsState.mappings[key];
+        }
+      }
+      
+      // 如果点击已映射的字段，取消映射
+      if (Object.values(fsState.mappings).includes(name)) {
+        // 保持取消逻辑
+      } else {
+        // 建立新映射
+        fsState.mappings[field.extractedName] = name;
+      }
+      
+      fsState.selectedExtractedField = null;
+      renderMapStep();
+    });
+  });
+  
+  // AI映射按钮
+  const aiBtn = document.getElementById('fsAiMapBtn');
+  aiBtn.onclick = handleFsAiMap;
+}
+
+// AI智能映射
+async function handleFsAiMap() {
+  const aiBtn = document.getElementById('fsAiMapBtn');
+  aiBtn.classList.add('loading');
+  aiBtn.innerHTML = '<span>&#x2728;</span> 映射中...';
+  
+  try {
+    await simulateFsMapping();
+    
+    updateFsHistoryRecord(fsState.recordId, {
+      mappings: fsState.mappings,
+      mappedCount: Object.keys(fsState.mappings).length
+    });
+    
+    renderMapStep();
+    showToast('AI映射完成', 'success');
+  } catch (error) {
+    showToast('映射失败：' + error.message, 'error');
+  } finally {
+    aiBtn.classList.remove('loading');
+    aiBtn.innerHTML = '<span>&#x2728;</span> AI智能映射';
+  }
+}
+
+// 模拟AI映射
+async function simulateFsMapping() {
+  await new Promise(resolve => setTimeout(resolve, 1500));
+  
+  // 简单名称匹配 + 随机映射
+  fsState.extractedData.forEach(field => {
+    if (Math.random() > 0.2) {
+      const standards = STANDARD_FIELDS[fsState.reportType];
+      // 优先精确匹配
+      const exactMatch = standards.find(s => s === field.fieldName);
+      if (exactMatch) {
+        fsState.mappings[field.extractedName] = exactMatch;
+      } else {
+        // 模糊匹配
+        const fuzzyMatch = standards.find(s => 
+          s.includes(field.fieldName) || field.fieldName.includes(s) ||
+          (field.fieldName.includes('货币') && s.includes('货币')) ||
+          (field.fieldName.includes('应收') && s.includes('应收')) ||
+          (field.fieldName.includes('应付') && s.includes('应付')) ||
+          (field.fieldName.includes('资产') && s.includes('资产'))
+        );
+        if (fuzzyMatch) {
+          fsState.mappings[field.extractedName] = fuzzyMatch;
+        }
+      }
+    }
+  });
+}
+
+function handleFsConfirmMap() {
+  const mappedCount = Object.keys(fsState.mappings).length;
+  updateFsHistoryRecord(fsState.recordId, {
+    status: 'completed',
+    fieldCount: fsState.extractedData.length,
+    mappedCount: mappedCount
+  });
+  fsState.currentStep = 4;
+  renderStepIndicator();
+  renderStepContent();
+  updatePrimaryButton();
+}
+
+// ========== Export Step ==========
+function renderExportStep() {
+  const data = buildExportData();
+  const json = JSON.stringify(data, null, 2);
+  const highlighted = syntaxHighlight(json);
+  document.getElementById('fsJsonPreview').innerHTML = highlighted;
+}
+
+function buildExportData() {
+  const standardFields = STANDARD_FIELDS[fsState.reportType];
+  
+  return {
+    reportType: fsState.reportType,
+    reportTypeName: REPORT_TYPE_NAMES[fsState.reportType],
+    exportTime: nowStr(),
+    totalFields: fsState.extractedData.length,
+    mappedFields: Object.keys(fsState.mappings).length,
+    data: fsState.extractedData.map(field => ({
+      standardName: field.fieldName,
+      extractedName: field.extractedName,
+      currentPeriod: field.currentPeriod,
+      previousPeriod: field.previousPeriod,
+      confidence: field.confidence,
+      mappedTo: fsState.mappings[field.extractedName] || null
+    }))
+  };
+}
+
+function syntaxHighlight(json) {
+  return json
+    .replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, (match) => {
+      let cls = 'fs-json-number';
+      if (/^"/.test(match)) {
+        if (/:$/.test(match)) {
+          cls = 'fs-json-key';
+        } else {
+          cls = 'fs-json-string';
+        }
+      } else if (/true|false/.test(match)) {
+        cls = 'fs-json-boolean';
+      } else if (/null/.test(match)) {
+        cls = 'fs-json-null';
+      }
+      return '<span class="' + cls + '">' + match + '</span>';
+    });
+}
+
+// 复制JSON
+document.getElementById('fsCopyBtn').addEventListener('click', () => {
+  const data = buildExportData();
+  navigator.clipboard.writeText(JSON.stringify(data, null, 2)).then(() => {
+    const btn = document.getElementById('fsCopyBtn');
+    btn.classList.add('copied');
+    btn.innerHTML = '<span>&#10003;</span> 已复制';
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.innerHTML = '<span>&#128203;</span> 复制';
+    }, 2000);
+  });
+});
+
+// 下载JSON
+document.getElementById('fsDownloadJsonBtn').addEventListener('click', () => {
+  const data = buildExportData();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `财报_${REPORT_TYPE_NAMES[fsState.reportType]}_${Date.now()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('JSON已下载', 'success');
+});
+
+// 下载Excel (模拟)
+document.getElementById('fsDownloadExcelBtn').addEventListener('click', () => {
+  const data = buildExportData();
+  // 生成简单的CSV格式（Excel可以打开）
+  let csv = '\uFEFF'; // BOM for UTF-8
+  csv += '标准字段名,提取字段名,本期金额,上期金额,置信度,映射目标\n';
+  data.data.forEach(item => {
+    csv += `"${item.standardName}","${item.extractedName}",${item.currentPeriod || ''},${item.previousPeriod || ''},${item.confidence}%,"${item.mappedTo || ''}"\n`;
+  });
+  
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `财报_${REPORT_TYPE_NAMES[fsState.reportType]}_${Date.now()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Excel已下载', 'success');
+});
+
+function handleFsComplete() {
+  showPage('page-fs-history');
+  showToast('财报识别完成', 'success');
+}
+
+// ========== 查看模式 ==========
+function renderFsViewMode() {
+  document.getElementById('fsStepIndicator').querySelectorAll('.fs-step-item').forEach(step => {
+    step.style.cursor = 'pointer';
+    step.onclick = () => {
+      const stepNum = parseInt(step.dataset.step);
+      fsState.currentStep = stepNum;
+      renderStepIndicator();
+      renderStepContent();
+    };
+  });
+}
+
+// ========== 历史记录 ==========
+function renderFsHistory() {
+  const history = getFsHistory();
+  const filter = document.getElementById('fsStatusFilter').value;
+  
+  let filtered = history;
+  if (filter) {
+    filtered = history.filter(h => h.status === filter || h.status === filter.replace('_', ''));
+  }
+  
+  const tbody = document.getElementById('fsHistoryBody');
+  
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-tertiary);padding:40px;">暂无处理记录</td></tr>';
+    document.getElementById('fsPagination').innerHTML = '';
+    return;
+  }
+  
+  // 分页
+  const pageSize = 10;
+  const totalPages = Math.ceil(filtered.length / pageSize);
+  let currentPage = 1;
+  
+  function renderPage(page) {
+    const start = (page - 1) * pageSize;
+    const end = start + pageSize;
+    const pageData = filtered.slice(start, end);
+    
+    tbody.innerHTML = pageData.map(record => {
+      const typeName = REPORT_TYPE_NAMES[record.reportType] || record.reportType;
+      const statusMap = {
+        pending: '待处理',
+        uploading: '上传中',
+        extracting: '识别中',
+        extracted: '已识别',
+        mapping: '映射中',
+        completed: '已完成',
+        failed: '失败'
+      };
+      const statusText = statusMap[record.status] || record.status;
+      const statusClass = record.status.replace('_', '');
+      
+      return `
+        <tr>
+          <td>${record.time}</td>
+          <td>${record.files.length > 0 ? record.files[0].name : '-'}</td>
+          <td>${typeName}</td>
+          <td><span class="fs-status-badge ${statusClass}">${statusText}</span></td>
+          <td>${record.fieldCount}</td>
+          <td>${record.mappedCount}</td>
+          <td>
+            <button class="btn-sm" onclick="viewFsRecord('${record.id}')">查看</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+    
+    // 分页控件
+    const pagination = document.getElementById('fsPagination');
+    if (totalPages <= 1) {
+      pagination.innerHTML = '';
+      return;
+    }
+    
+    let paginationHtml = '';
+    paginationHtml += `<button class="fs-pagination-btn" ${page === 1 ? 'disabled' : ''} onclick="renderFsPage(${page - 1})">&#8592;</button>`;
+    
+    for (let i = 1; i <= totalPages; i++) {
+      if (i === 1 || i === totalPages || (i >= page - 1 && i <= page + 1)) {
+        paginationHtml += `<button class="fs-pagination-btn ${i === page ? 'active' : ''}" onclick="renderFsPage(${i})">${i}</button>`;
+      } else if (i === page - 2 || i === page + 2) {
+        paginationHtml += '<span style="padding:0 4px;">...</span>';
+      }
+    }
+    
+    paginationHtml += `<button class="fs-pagination-btn" ${page === totalPages ? 'disabled' : ''} onclick="renderFsPage(${page + 1})">&#8594;</button>`;
+    pagination.innerHTML = paginationHtml;
+  }
+  
+  window.renderFsPage = (page) => {
+    currentPage = page;
+    renderPage(page);
+  };
+  
+  renderPage(currentPage);
+}
+
+// 状态筛选
+document.getElementById('fsStatusFilter').addEventListener('change', renderFsHistory);
+
+// 新建按钮
+document.getElementById('fsNewBtn').addEventListener('click', () => {
+  resetFsState();
+  fsState.isViewMode = false;
+  showPage('page-fs-workspace');
+});
+
+// 查看记录
+window.viewFsRecord = (id) => {
+  // 重置状态
+  fsState.currentStep = 1;
+  fsState.maxStep = 1;
+  fsState.isViewMode = true;
+  fsState.recordId = id;
+  fsState.files = [];
+  fsState.extractedData = [];
+  fsState.mappings = {};
+  fsState.selectedExtractedField = null;
+  fsState.selectedTemplate = PROMPT_TEMPLATES[0];
+  
+  showPage('page-fs-workspace');
+};
+
+// ========== 入口点击处理 ==========
+document.getElementById('entryFinance').addEventListener('click', () => {
+  showPage('page-fs-history');
+});
+</script>
+</body>
+</html>
